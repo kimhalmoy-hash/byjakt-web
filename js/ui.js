@@ -1,6 +1,9 @@
 // Byjakt – grensesnitt, minispill, krisemøte, belønninger
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const cleanName=v=>String(v||'').normalize('NFC').replace(/[^\p{L}\p{N} _.\-!?]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);
+const escH=v=>String(v).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+function playerName(charId){ const n=cleanName(Profile.p&&Profile.p.name); return n||CH[charId||'vera'].name; }
 const el=(tag,cls,html)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
 
 // ---------- PROFIL ----------
@@ -51,19 +54,22 @@ const UI=(()=>{
   $('#pLevel').textContent='Nivå '+L; $('#pRank').textContent=Profile.rank(L); $('#pXpFill').style.width=Math.round((Profile.p.xp-x0)/(x1-x0)*100)+'%'; $('#pXpTxt').textContent=(Profile.p.xp-x0)+' / '+(x1-x0)+' XP'; $('#pCoins').textContent=Profile.p.coins; ['#btnWardrobe','#btnWardrobe2'].forEach(q=>$(q).classList.toggle('hasnew',Profile.p.newItems.length>0));
   const t=TITLES.find(t=>t.id===Profile.p.title); $('#pTitle').textContent=t?'«'+t.name+'»':'';
   const dc=Profile.dailyCity(), done=Profile.p.daily[Profile.today()];
+  if(typeof NET!=='undefined') NET.onMenu();
   $('#daily').innerHTML= done? '<b>Dagens oppdrag fullført!</b> Kom tilbake i morgen for en ny by-bonus.' : '<b>Dagens oppdrag:</b> Spill en runde i <u>'+CITIES[dc].name+'</u> → +100 XP og +40 mynter.';
  }
  function roleIcon(k){ return {detektiv:ICONS.spor,ingenior:ICONS.fix,hacker:ICONS.radar,livvakt:ICONS.shield,muldvarp:ICONS.kill,kameleont:ICONS.mask,agent:ICONS.use}[k]; }
- function start(){ SFX.init(); closeModal(); clearInterval(meetingTimer); ['#meeting','#reveal','#pause','#sabMenu','#downed','#intro'].forEach(q=>$(q).hidden=true); Profile.p.last=Object.assign({},sel); Profile.save(); $('#menu').hidden=true; $('#end').hidden=true; $('#hud').hidden=false; Profile.pend=[]; startMatch(sel); }
+ function startOnline(fn){ prep(); fn(); }
+ function start(){ prep(); startMatch(sel); }
+ function prep(){ SFX.init(); closeModal(); clearInterval(meetingTimer); ['#meeting','#reveal','#pause','#sabMenu','#downed','#intro'].forEach(q=>$(q).hidden=true); Profile.p.last=Object.assign({},sel); Profile.save(); $('#menu').hidden=true; $('#end').hidden=true; $('#lobby').hidden=true; $('#hud').hidden=false; Profile.pend=[]; }
  // ---------- HUD ----------
  function onMatchStart(){
   const P=S.P, R=ROLES[P.role];
-  $('#hudPortrait').src=pic(P.id); $('#hudRole').textContent=R.name+(R.team==='sab'?' · SABOTØR':' · AGENT'); $('#hudRole').className=R.team==='sab'?'sabtxt':'';
+  $('#hudPortrait').src=pic(P.id); $('#hudRole').textContent=NM(P.id)+' · '+R.name+(R.team==='sab'?' · SABOTØR':' · AGENT'); $('#hudRole').className=R.team==='sab'?'sabtxt':'';
   $('#btnAbility').hidden=!R.ab||P.role==='muldvarp'; $('#btnKill').hidden=R.team!=='sab'; $('#btnSab').hidden=R.team!=='sab';
   if(R.ab&&P.role!=='muldvarp'){ $('#btnAbility .ic').innerHTML=roleIcon(P.role); $('#btnAbility .lb').textContent=R.ab.toUpperCase(); }
   buildSabMenu(); hintKeys={}; tasksShown=false; tlLast=''; tlCollapsed=window.innerWidth<700; $('#tasklist').classList.toggle('collapsed',tlCollapsed); $('#minimap').classList.remove('big'); $('#sabBanner').hidden=true; $('#ghostTag').hidden=true;
   const C=S.C; const partner=S.chars.find(c=>!c.isP&&c.team==='sab');
-  intro(C.name+' – '+C.sub, R.team==='sab'? 'Du er '+R.name.toUpperCase()+' · partner: <b style="color:#ff7b7b">'+partner.d.name+'</b>' : 'Du er '+R.name.toUpperCase()+' · to muldvarper skjuler seg blant dere');
+  intro(C.name+' – '+C.sub, R.team==='sab'? 'Du er '+R.name.toUpperCase()+' · partner: <b style="color:#ff7b7b">'+NM(partner.id)+'</b>' : 'Du er '+R.name.toUpperCase()+' · to muldvarper skjuler seg blant dere');
   drawMinimapBase();
  }
  function intro(title,sub){ const i=$('#intro'); i.innerHTML='<div class="it1">'+title+'</div><div class="it2">'+sub+'</div>'; i.hidden=false; i.classList.remove('go'); void i.offsetWidth; i.classList.add('go'); setTimeout(()=>i.hidden=true,3200); }
@@ -122,7 +128,7 @@ const UI=(()=>{
  function toggleSabMenu(force){ if(!S||!isSab(S.P)) return; const m=$('#sabMenu'); m.hidden= force===false? true : force===true? false : !m.hidden; }
  function sabStarted(s){ const P=S.P; flash(s.type==='alarm'?'#ff2020':'#ff7a20'); hint(isSab(P)? '<b>'+S.C.sabNames[s.type]+'</b> – bruk kaoset' : '<b>'+S.C.sabNames[s.type]+'</b>! '+(s.type==='lockdown'?'Korridorer stengt':'Følg den røde pilen'),'warn'); }
  function sabUpdate(){ hint('Ett panel sikret – ett igjen!','good'); }
- function sabEnded(fixed,by){ if(fixed) hint((by&&by.isP?'Du':by?by.d.name:'Noen')+' fikset sabotasjen!','good'); }
+ function sabEnded(fixed,by){ if(fixed) hint((by&&by.isP?'Du':by?NM(by.id):'Noen')+' fikset sabotasjen!','good'); }
  function flash(col){ const f=$('#flash'); f.style.background=col; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
  function fade(){ const f=$('#flash'); f.style.background='#000'; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
  function playerDowned(lk){ flash('#ff0000'); const d=$('#downed'); d.innerHTML='<img src="'+pic(lk.id)+'"><div><b>Slått ut av '+lk.name+'</b><br>Du er spøkelse – fullfør oppdragene.</div>'; d.hidden=false; setTimeout(()=>d.hidden=true,3200); $('#ghostTag').hidden=false; closeModal(); }
@@ -171,33 +177,35 @@ const UI=(()=>{
  let mt=null;
  function showMeeting(m){
   $('#sabMenu').hidden=true; const box=$('#meeting'); box.hidden=false; const P=S.P;
-  $('#mtHead').innerHTML= m.body? '<span class="mtbig">KRISEMØTE</span><span class="mtsub">'+(m.caller.isP?'Du':CH[m.caller.id].name)+' fant '+CH[m.body.look].name+' i '+RN(m.body.room)+'</span>' : '<span class="mtbig">KRISEMØTE</span><span class="mtsub">'+(m.caller.isP?'Du':CH[m.caller.id].name)+' trykket på knappen</span>';
+  $('#mtHead').innerHTML= m.body? '<span class="mtbig">KRISEMØTE</span><span class="mtsub">'+NM(m.caller.id)+' fant '+NM(m.body.look)+' i '+RN(m.body.room)+'</span>' : '<span class="mtbig">KRISEMØTE</span><span class="mtsub">'+NM(m.caller.id)+' trykket på knappen</span>';
   const grid=$('#mtGrid'); grid.innerHTML=''; m.sel=null; m.playerVoted=!P.alive; m.lineIdx=0; m.chat=[];
-  S.chars.forEach(c=>{ const card=el('button','mcard2'+(c.alive?'':' out')+(c.isP?' me':'')+(isSab(P)&&isSab(c)&&!c.isP?' partner':''),'<img src="'+pic(c.id)+'"><b>'+(c.isP?'Du ('+c.d.name+')':c.d.name)+'</b><small>'+(c.alive?(c.isP?ROLES[c.role].name:VOICE[c.d.pers].tag):c.ejected?'Arrestert':'Slått ut')+'</small><div class="votes"></div>'); card.style.setProperty('--c',c.d.coat); card.dataset.id=c.id;
+  S.chars.forEach(c=>{ const card=el('button','mcard2'+(c.alive?'':' out')+(c.isP?' me':'')+(isSab(P)&&isSab(c)&&!c.isP?' partner':''),'<img src="'+pic(c.id)+'"><b>'+(NM(c.id)+(c.isP?' (deg)':''))+'</b><small>'+(c.alive?(c.isP?ROLES[c.role].name:VOICE[c.d.pers].tag):c.ejected?'Arrestert':'Slått ut')+'</small><div class="votes"></div>'); card.style.setProperty('--c',c.d.coat); card.dataset.id=c.id;
    card.onclick=()=>{ if(!c.alive||m.playerVoted||c.isP) return; SFX.tap(); m.sel=c.id; $$('.mcard2').forEach(x=>x.classList.toggle('sel',x.dataset.id===c.id)); updVoteBtns(); }; grid.appendChild(card); });
   $('#mtChat').innerHTML=''; $('#mtSkipVotes').innerHTML='';
-  $('#btnAccuse').onclick=()=>{ if(!m.sel||m.accused) return; const line=playerAccuse(m.sel); if(line) addChat(line); updVoteBtns(); };
-  $('#btnVote').onclick=()=>{ if(!m.sel||m.playerVoted) return; m.votes[P.id]=m.sel; m.playerVoted=true; SFX.vote(); markVoted(P.id); updVoteBtns(); maybeTally(); };
-  $('#btnSkip').onclick=()=>{ if(m.playerVoted) return; m.votes[P.id]='skip'; m.playerVoted=true; SFX.vote(); markVoted(P.id); updVoteBtns(); maybeTally(); };
-  m.time=40; updVoteBtns(); $('#mtNote').textContent= P.alive? 'Les vitneforklaringene. Velg et kort for å anklage eller stemme.' : 'Du er ute – men du kan se på møtet.';
+  $('#btnAccuse').onclick=()=>{ if(!m.sel||m.accused) return; if(S.net){ m.accused=m.sel; NET.accuse(m.sel); updVoteBtns(); return; } const line=playerAccuse(m.sel); if(line) addChat(line); updVoteBtns(); };
+  $('#btnVote').onclick=()=>{ if(!m.sel||m.playerVoted) return; castVote(m,m.sel); };
+  $('#btnSkip').onclick=()=>{ if(m.playerVoted) return; castVote(m,'skip'); };
+  m.time=S.net?75:40; updVoteBtns(); $('#mtSay').hidden=!S.net; $('#mtSayIn').value=''; $('#mtSayIn').disabled=!P.alive; $('#mtSayIn').placeholder=P.alive?'Skriv til de andre…':'Du er ute – du kan bare lese'; $('#mtNote').textContent= P.alive? (S.net?'Chat med de andre, les vitneforklaringene og stem. Møtet avsluttes når alle har stemt.':'Les vitneforklaringene. Velg et kort for å anklage eller stemme.') : 'Du er ute – men du kan se på møtet.';
   clearInterval(meetingTimer); meetingTimer=setInterval(()=>{ if(!S.meeting) return clearInterval(meetingTimer);
    if(m.lineIdx<m.lines.length){ addChat(m.lines[m.lineIdx++]); }
    m.time-=1.15; $('#mtTimer').textContent=Math.max(0,Math.ceil(m.time))+'s';
-   if(m.lineIdx>=m.lines.length&&(m.playerVoted||m.time<=0)){ if(!m.playerVoted){ m.votes[P.id]='skip'; m.playerVoted=true; } maybeTally(); }
+   if(m.lineIdx>=m.lines.length&&(m.playerVoted||m.time<=0)){ if(!m.playerVoted) castVote(m,'skip'); else maybeTally(); }
   },1150);
   addChat(m.lines[m.lineIdx++]);
   if(window.__fastMeeting){ m.lines.slice(m.lineIdx).forEach(addChat); m.lineIdx=m.lines.length; }
  }
+ function castVote(m,t){ m.votes[S.P.id]=t; m.playerVoted=true; SFX.vote(); markVoted(S.P.id); updVoteBtns(); if(S.net) NET.vote(t); maybeTally(); }
  function markVoted(id){ const c=$('.mcard2[data-id="'+id+'"]'); if(c) c.classList.add('voted'); }
- function updVoteBtns(){ const m=S.meeting; if(!m) return; const ok=!!m.sel&&!m.playerVoted&&S.P.alive; $('#btnVote').disabled=!ok; $('#btnAccuse').disabled=!ok||!!m.accused; $('#btnSkip').disabled=m.playerVoted||!S.P.alive; $('#btnVote').textContent=m.sel&&!m.playerVoted?'STEM: '+CH[m.sel].name:m.playerVoted?'STEMT ✓':'STEM'; }
- function addChat(l){ if(!l) return; const c=CH[l.who]; const row=el('div','chat'+(l.player?' me':'')+(l.target?' acc':'')+(l.clueColor?' clue':''),'<img src="'+pic(l.who)+'"><div><b style="color:'+c.coat+'">'+(l.player?'Du':c.name)+'</b><span>'+l.text+'</span></div>'); const box=$('#mtChat'); box.appendChild(row); box.scrollTop=box.scrollHeight; SFX.click(); }
- function maybeTally(){ const m=S.meeting; if(!m||m.tallied||m.lineIdx<m.lines.length) return; m.tallied=true; clearInterval(meetingTimer);
-  const r=tallyVotes(m); $('#btnVote').disabled=true; $('#btnAccuse').disabled=true; $('#btnSkip').disabled=true; $('#mtNote').textContent='Stemmene telles…';
-  const entries=Object.entries(m.votes); let i=0; const step=()=>{ if(i>=entries.length){ return setTimeout(()=>reveal(r),900); } const [voter,target]=entries[i++]; const chip=el('img','vchip'); chip.src=pic(voter); chip.title=CH[voter].name;
+ function updVoteBtns(){ const m=S.meeting; if(!m) return; const ok=!!m.sel&&!m.playerVoted&&S.P.alive; $('#btnVote').disabled=!ok; $('#btnAccuse').disabled=!ok||!!m.accused; $('#btnSkip').disabled=m.playerVoted||!S.P.alive; $('#btnVote').textContent=m.sel&&!m.playerVoted?'STEM: '+NM(m.sel):m.playerVoted?'STEMT ✓':'STEM'; }
+ function addChat(l){ if(!l) return; const c=CH[l.who]; const row=el('div','chat'+(S&&S.P&&l.who===S.P.id?' me':'')+(l.target?' acc':'')+(l.clueColor?' clue':''),'<img src="'+pic(l.who)+'"><div><b style="color:'+c.coat+'">'+escH(NM(l.who))+'</b><span>'+l.text+'</span></div>'); const box=$('#mtChat'); box.appendChild(row); box.scrollTop=box.scrollHeight; SFX.click(); }
+ function maybeTally(){ const m=S.meeting; if(!m||m.tallied||m.lineIdx<m.lines.length) return; if(S.net){ if(S.net.host) NET.hostMaybeTally(m); return; } animTally(m,tallyVotes(m)); }
+ function animTally(m,r){ m.tallied=true; clearInterval(meetingTimer);
+  $('#btnVote').disabled=true; $('#btnAccuse').disabled=true; $('#btnSkip').disabled=true; $('#mtNote').textContent='Stemmene telles…';
+  const entries=Object.entries(m.votes); let i=0; const step=()=>{ if(i>=entries.length){ return setTimeout(()=>reveal(r),900); } const [voter,target]=entries[i++]; const chip=el('img','vchip'); chip.src=pic(voter); chip.title=NM(voter);
    if(target==='skip') $('#mtSkipVotes').appendChild(chip); else { const card=$('.mcard2[data-id="'+target+'"] .votes'); if(card) card.appendChild(chip); } markVoted(voter); SFX.vote(); setTimeout(step, window.__fastMeeting?20:280); }; setTimeout(step,500); }
  function reveal(r){ const box=$('#reveal'); box.hidden=false; const t1=box.querySelector('.rv1'), t2=box.querySelector('.rv2'), im=box.querySelector('img'); SFX.drum();
-  const al=S.chars.filter(c=>c.alive&&!(r.ejected&&c===r.ejected)), sabsLeft=al.filter(isSab).length;
-  if(r.ejected){ im.src=pic(r.ejected.id); im.hidden=false; t1.textContent=(r.ejected.isP?'Du':r.ejected.d.name)+' blir arrestert…'; t2.textContent=''; box.className='reveal';
+  const al=S.chars.filter(c=>c.alive&&!(r.ejected&&c===r.ejected)), sabsLeft=r.sabsLeft!=null?r.sabsLeft:al.filter(isSab).length;
+  if(r.ejected){ im.src=pic(r.ejected.id); im.hidden=false; t1.textContent=(NM(r.ejected.id)+(r.ejected.isP?' (deg)':''))+' blir arrestert…'; t2.textContent=''; box.className='reveal';
    setTimeout(()=>{ t2.innerHTML= r.wasSab? '…og VAR '+(ROLES[r.ejected.role].name.toUpperCase())+'!<small>Muldvarper igjen: '+sabsLeft+'</small>' : '…og var IKKE muldvarpen.<small>Muldvarper igjen: '+sabsLeft+'</small>'; box.classList.add(r.wasSab?'good':'bad'); SFX.reveal(r.wasSab!==isSab(S.P)); },1500); }
   else { im.hidden=true; t1.textContent= r.tie?'Uavgjort!':'Flertallet hoppet over.'; t2.innerHTML='Ingen ble arrestert.<small>Muldvarper igjen: '+sabsLeft+'</small>'; box.className='reveal'; SFX.reveal(false); }
   setTimeout(()=>{ box.hidden=true; $('#meeting').hidden=true; finishMeeting(); }, window.__fastMeeting?600:4300); }
@@ -222,7 +230,7 @@ const UI=(()=>{
   const e=$('#end'); e.hidden=false; e.className='screen end '+(res.won?'won':'lost');
   e.querySelector('.etitle').textContent=res.won?'SEIER!':'TAP';
   e.querySelector('.ereason').textContent=res.reason;
-  const sabs=S.chars.filter(isSab).map(c=>(c.isP?'Du':c.d.name)+' ('+ROLES[c.role].name+')').join(' og ');
+  const sabs=S.chars.filter(isSab).map(c=>NM(c.id)+(c.isP?' (deg)':'')+' ('+ROLES[c.role].name+')').join(' og ');
   e.querySelector('.ereveal').innerHTML='Muldvarpene var: <b>'+sabs+'</b>';
   const nu=un.items;
   e.querySelector('.erewards').innerHTML=lines.join('')+badge+(L1>L0?'<div class="lvlup">NIVÅ OPP! Du er nå nivå '+L1+' – '+Profile.rank(L1)+'</div>':'')+(bonusTxt?'<div class="unl">Bonus: '+bonusTxt+'</div>':'')+(un.titles.length?'<div class="unl">Ny tittel: «'+un.titles.map(t=>t.name).join('», «')+'»</div>':'')+(nu.length?'<div class="chest"><div class="chestIcon"></div><div><b>Nytt låst opp!</b><br><small>Belønningskiste – klar i garderoben</small></div></div><div class="newitems"></div>':'');
@@ -233,6 +241,7 @@ const UI=(()=>{
   if(res.won) SFX.win(); else SFX.fail();
   if(nu.length) setTimeout(()=>SFX.chime(),700);
   $('#hud').hidden=true;
+  if(S.net) NET.onEndShown();
  }
  // ---------- GARDEROBE ----------
  const wChar=()=>CH[sel.charId||Profile.p.last.charId||'vera'];
@@ -280,9 +289,9 @@ const UI=(()=>{
   tapBtn('#btnUse',()=>playerUse()); tapBtn('#btnKill',()=>playerKill()); tapBtn('#btnAbility',()=>playerAbility()); tapBtn('#btnSab',()=>toggleSabMenu());
   $('#btnMute').onclick=()=>{ SFX.init(); const m=SFX.toggle(); $('#btnMute').innerHTML=m?ICONS.mute:ICONS.sound; }; $('#btnMute').innerHTML=SFX.muted?ICONS.mute:ICONS.sound;
   $('#btnMenu').innerHTML=ICONS.menu; $('#btnMenu').onclick=()=>{ $('#pause').hidden=false; };
-  $('#btnResume').onclick=()=>{ $('#pause').hidden=true; }; $('#btnQuit').onclick=()=>{ $('#pause').hidden=true; SFX.stopAmbient(); if(S) S.phase='end'; $('#hud').hidden=true; toMenu(); };
+  $('#btnResume').onclick=()=>{ $('#pause').hidden=true; }; $('#btnQuit').onclick=()=>{ $('#pause').hidden=true; SFX.stopAmbient(); if(S) S.phase='end'; $('#hud').hidden=true; if(S&&S.net) NET.leave(); toMenu(); };
   $('#mClose').onclick=()=>closeModal();
-  $('#playNow').onclick=()=>start(); $('#playNow2').onclick=()=>start();
+  $('#playNow').onclick=()=>{ if(NET.mode==='online') NET.quick(); else start(); }; $('#playNow2').onclick=()=>start();
   $('#btnWardrobe').onclick=()=>openWardrobe(); $('#btnWardrobe2').onclick=()=>openWardrobe(); $('#eWardrobe').onclick=()=>openWardrobe(); $('#wClose').onclick=closeWardrobe; $('#wDone').onclick=closeWardrobe;
   const cyc=d=>{ const i=CHARS.findIndex(c=>c.id===wChar().id); sel.charId=CHARS[(i+d+CHARS.length)%CHARS.length].id; SFX.tap(); renderWardrobe(); }; $('#wPrevCh').onclick=()=>cyc(-1); $('#wNextCh').onclick=()=>cyc(1);
   $('#tlHead').onclick=()=>{ tlCollapsed=!tlCollapsed; $('#tasklist').classList.toggle('collapsed',tlCollapsed); }; $('#minimap').onclick=()=>$('#minimap').classList.toggle('big');
@@ -291,13 +300,13 @@ const UI=(()=>{
   $('#btnKill .lb').textContent='SLÅ UT'; $('#btnSab .lb').textContent='SABOTASJE';
  }
  function toMenu(){ $('#end').hidden=true; $('#hud').hidden=true; $('#menu').hidden=false; buildMenu(); }
- return { openWardrobe, buildMenu, bindControls, onMatchStart, frame, hint, modalOpen, taskAllowsMove, closeModal, openTask, openFix, showMeeting, onResume, showEnd, sabStarted, sabUpdate, sabEnded, toggleSabMenu, playerDowned, taskDone, fade, flash, toMenu, start,
+ return { addChat, markVoted, animTally, startOnline, stopMeeting(){ clearInterval(meetingTimer); }, openWardrobe, buildMenu, bindControls, onMatchStart, frame, hint, modalOpen, taskAllowsMove, closeModal, openTask, openFix, showMeeting, onResume, showEnd, sabStarted, sabUpdate, sabEnded, toggleSabMenu, playerDowned, taskDone, fade, flash, toMenu, start,
   test:{ autoTask(){ if(modal&&modal.auto){ modal.auto(); return true;} return false; }, get modal(){return modal;}, sel:()=>sel, setSel(o){ Object.assign(sel,o); } } };
 })();
 
 window.addEventListener('load',()=>{
  Profile.load();
  const imgs=['cover',...CITY_ORDER.map(k=>CITIES[k].img),...['floor-tokyo','floor-paris','floor-newyork','floor-london'],...CHARS.map(c=>'char-'+c.id)];
- loadImages(imgs,()=>{ document.getElementById('loading').hidden=true; document.getElementById('menu').hidden=false; UI.buildMenu(); });
+ loadImages(imgs,()=>{ document.getElementById('loading').hidden=true; document.getElementById('menu').hidden=false; UI.buildMenu(); NET.init(); });
  initEngine(); UI.bindControls();
 });

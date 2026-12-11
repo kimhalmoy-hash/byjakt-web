@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Byjakt: Muldvarpen – testversjon</title>
 <meta name="theme-color" content="#0b0a14"><meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head><body>
 <canvas id="game"></canvas>
 <div id="loading" class="screen loading"><div class="spin"></div><div>Laster byen…</div></div>
@@ -24,13 +24,22 @@
    <div class="coins"><span class="coin"></span><b id="pCoins"></b></div>
    <button id="btnWardrobe" class="small">Garderobe</button>
   </div>
+  <div class="namebar"><label for="pName">Spillernavn</label><input id="pName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Skriv navnet ditt"><span id="pNameOk" class="nameok"></span></div>
+  <div class="modesw" id="modesw"><button class="mode on" data-mode="solo"><b>Solo</b><small>mot KI</small></button><button class="mode" data-mode="online"><b>Online</b><small>mot andre</small></button></div>
   <div id="daily" class="daily"></div>
   <h3>1 · Velg by</h3><div id="cities" class="cities"></div>
-  <h3>2 · Velg side</h3>
+  <div id="soloOpts"><h3>2 · Velg side</h3>
   <div class="sides"><button class="side" data-side="agent"><b>Agent</b><small>Lagspiller · løs oppdrag, avslør muldvarpen</small></button><button class="side sabside" data-side="sab"><b>Muldvarp</b><small>Sabotør · slå ut, saboter, lyv</small></button></div>
-  <h3>3 · Velg rolle</h3><div id="roles" class="roles"></div><p id="roleDesc" class="roledesc"></p>
-  <h3>4 · Velg figur</h3><div id="chars" class="chars"></div>
+  <h3>3 · Velg rolle</h3><div id="roles" class="roles"></div><p id="roleDesc" class="roledesc"></p></div>
+  <h3 id="hChars">4 · Velg figur</h3><div id="chars" class="chars"></div>
   <button id="playNow2" class="big">START RUNDEN ▶</button>
+  <div id="onlineBox" class="onlinebox" hidden>
+   <h3>3 · Spill online</h3>
+   <div class="oncard"><div class="onrow"><button id="onCreate" class="big">OPPRETT ROM</button><label class="pubtgl"><input type="checkbox" id="onPub" checked><span>Offentlig rom</span></label></div><small class="onhelp">Du får en romkode og en invitasjonslenke du kan sende til venner. Byen over brukes.</small></div>
+   <div class="oncard"><b class="onlbl">Bli med med kode</b><div class="onrow"><input id="onCode" maxlength="5" placeholder="K7M4P" autocomplete="off" spellcheck="false" autocapitalize="characters"><button id="onJoin" class="onbtn">BLI MED</button></div></div>
+   <div class="oncard"><div class="onrow onrh"><b class="onlbl">Åpne rom</b><button id="onQuick" class="onbtn">HURTIGSPILL ⚡</button></div><div id="onList" class="onlist"></div></div>
+   <div id="onStatus" class="onstatus"></div>
+  </div>
   <p class="testnote">Testversjon · alle byer og roller er åpne · ingen reklame · fremgang lagres bare på denne enheten.<br>Tastatur: WASD/piler gå · E/mellomrom bruk · F slå ut · Q evne · X sabotasje</p>
  </div>
 </div>
@@ -64,6 +73,7 @@
   <div id="mtHead" class="mthead"></div><div id="mtTimer" class="mttimer"></div>
   <div id="mtGrid" class="mtgrid"></div>
   <div id="mtChat" class="mtchat"></div>
+  <form id="mtSay" class="mtsay" hidden><input id="mtSayIn" maxlength="140" autocomplete="off" placeholder="Skriv til de andre…"><button type="submit">SEND</button></form>
   <div class="mtvote"><div class="skiprow">Hopp over: <span id="mtSkipVotes"></span></div>
    <div class="mtbtns"><button id="btnAccuse">ANKLAG</button><button id="btnVote" class="primary">STEM</button><button id="btnSkip">HOPP OVER</button></div>
    <div id="mtNote" class="mtnote"></div></div>
@@ -74,7 +84,7 @@
 <div id="end" class="screen end" hidden>
  <div class="ecard"><div class="etitle"></div><div class="ereason"></div><div class="ereveal"></div>
   <div class="erewards"></div><div class="exp"><i></i></div><div class="exptxt"></div><div class="enext"></div>
-  <div class="ebtns"><button id="eAgain" class="big">SPILL IGJEN</button><button id="eWardrobe">GARDEROBE</button><button id="eNext">NESTE BY ▶</button><button id="eMenu">MENY</button></div></div>
+  <div class="ebtns"><button id="eLobby" class="big" hidden>TILBAKE TIL LOBBYEN</button><button id="eAgain" class="big">SPILL IGJEN</button><button id="eWardrobe">GARDEROBE</button><button id="eNext">NESTE BY ▶</button><button id="eMenu">MENY</button></div></div>
 </div>
 <div id="wardrobe" class="modal" hidden><div class="mcard wcard"><button id="wClose" class="mclose">✕</button><div class="mtitle wtitleh">Garderobe<small>Tilpass figuren din</small></div>
  <div class="wmain">
@@ -82,7 +92,15 @@
   <div class="wright"><div class="wtabs"></div><div class="wgrid"></div><div id="wMsg" class="wmsg"></div></div>
  </div>
  <button id="wDone" class="big">FERDIG</button></div></div>
+<div id="lobby" class="screen lobby" hidden><div class="lbcard">
+ <div class="lbtop"><div class="lbcodebox"><small>ROMKODE</small><div id="lbCode" class="lbcode"></div></div><div class="lbshare"><button id="lbCopy" class="onbtn">Kopier invitasjonslenke</button><div id="lbLink" class="lblink"></div></div></div>
+ <div id="lbInfo" class="lbinfo"></div>
+ <div id="lbPlayers" class="lbplayers"></div>
+ <div id="lbHost" class="lbhost"><b class="onlbl">By</b><div id="lbCities" class="lbcities"></div><label class="pubtgl"><input type="checkbox" id="lbPub"><span>Offentlig rom</span></label></div>
+ <div class="lbbtns"><button id="lbLeave">FORLAT</button><button id="lbStart" class="big">START KAMP ▶</button></div>
+ <div id="lbNote" class="lbnote"></div>
+</div></div>
 <div id="pause" class="modal" hidden><div class="mcard"><div class="mtitle">Pause</div><p class="msub">Verden står ikke stille i Byjakt – men du kan ta en pust.</p><button id="btnResume" class="big">FORTSETT</button><button id="btnQuit">TIL MENYEN</button></div></div>
 
-<script src="js/data.js"></script><script src="js/audio.js"></script><script src="js/render.js"></script><script src="js/figure.js"></script><script src="js/figure2.js"></script><script src="js/pets.js"></script><script src="js/game.js"></script><script src="js/ui.js"></script>
+<script src="js/data.js?v=3"></script><script src="js/audio.js?v=3"></script><script src="js/render.js?v=3"></script><script src="js/figure.js?v=3"></script><script src="js/figure2.js?v=3"></script><script src="js/pets.js?v=3"></script><script src="js/game.js?v=3"></script><script src="js/ui.js?v=3"></script><script src="js/online.js?v=3"></script>
 </body></html>

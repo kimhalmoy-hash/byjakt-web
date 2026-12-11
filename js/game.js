@@ -1,6 +1,6 @@
 // Byjakt – spillogikk, KI og tegnesløyfe
 'use strict';
-let S=null, cv, ctx, fogCv, fogCtx, DPR=1, VW=0, VH=0, ZOOM=1, mapImg=null, lastT=0;
+let lastLoopAt=0, S=null, cv, ctx, fogCv, fogCtx, DPR=1, VW=0, VH=0, ZOOM=1, mapImg=null, lastT=0;
 const keys={}, joy={x:0,y:0};
 const SPEED=245, BOT_SPEED=205, KILL_R=95, USE_R=85, REPORT_R=120;
 
@@ -16,6 +16,7 @@ function initEngine(){
  window.addEventListener('keydown',e=>{ keys[e.code]=true; if(S&&S.phase==='play'&&!UI.modalOpen()) handleKey(e.code); if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&S&&S.phase==='play') e.preventDefault(); });
  window.addEventListener('keyup',e=>{ keys[e.code]=false; });
  requestAnimationFrame(loop);
+ setInterval(()=>{ if(S&&S.net&&S.net.host&&S.phase==='play'&&performance.now()-lastLoopAt>250) update(0.05); },50);
 }
 function handleKey(code){
  if(code==='KeyE'||code==='Space'||code==='Enter') playerUse();
@@ -27,26 +28,44 @@ function handleKey(code){
 
 // ---------- KAMPOPPSETT ----------
 function botCfg(){ return {outfit:pick(['classic','classic','classic','classic','classic','detective','neon','tux','leather']),hat:pick(['none','none','none','none','fedora','cap','beret','deer','top']),acc:pick(['none','none','none','none','none','shades','monocle','phones','scarf','chain']),pet:Math.random()<0.22?pick(['cat','pigeon','owl','puppy','drone']):'none'}; }
-function startMatch(opts){
- const M=buildMap(opts.city); mapImg=prerenderMap(M);
- const others=shuffle(CHARS.map(c=>c.id).filter(id=>id!==opts.charId)).slice(0,7);
- const pSab=ROLES[opts.role].team==='sab';
- const sabRoles = pSab ? [opts.role==='muldvarp'?'kameleont':'muldvarp'] : shuffle(['muldvarp','kameleont']);
- const agentRoles = shuffle(['detektiv','ingenior','hacker','livvakt','agent','agent','agent'].filter((r,i,a)=>!(r===opts.role&&a.indexOf(r)===i)));
- const mk=(id,isP,role)=>({id,d:CH[id],isP,role,team:ROLES[role].team,x:0,y:0,face:1,dir:{x:1,y:0},moving:false,phase:0,alive:true,ghost:false,ejected:false,
-  room:M.button.room,path:[],dest:null,work:0,workSt:null,wait:rnd(0,1.5),tasks:[],done:0,kcd:pSab?14:25,acd:6,disg:null,disgUntil:0,protUntil:0,
-  hist:[],trail:[],log:[],sus:{},witnessed:[],reportIn:0,reportBody:null,assigned:null,assignWait:0,speed:BOT_SPEED*rnd(0.93,1.07),stepAcc:0,fs:1,mvA:0,petS:null,cfg:isP?Profile.equipCfg():botCfg()});
- const chars=[mk(opts.charId,true,opts.role)];
- others.forEach((id,i)=>{ const role = i<sabRoles.length ? sabRoles[i] : agentRoles.pop()||'agent'; chars.push(mk(id,false,role)); });
- // plasser rundt knappen
- chars.forEach((c,i)=>{ const a=i/chars.length*6.28; c.x=M.button.x+Math.cos(a)*115; c.y=M.button.y+Math.sin(a)*80+20; c.face=Math.cos(a)<0?-1:1; if(!c.isP) c.kcd=rnd(32,42); });
- chars.forEach(c=>{ c.fs=c.face; });
- const pl=chars[0]; pl.kcd=12; pl.acd=4;
- chars.forEach(c=>{ if(c.team==='agent') c.tasks=shuffle(M.stations.map(s=>s.i)).slice(0,5); });
+function mkChar(M,id,isP,role,cfg){ return {id,d:CH[id],isP,hum:isP,nm:null,role,team:ROLES[role].team,x:0,y:0,face:1,dir:{x:1,y:0},moving:false,phase:0,alive:true,ghost:false,ejected:false,
+  room:M.button.room,path:[],dest:null,work:0,workSt:null,wait:rnd(0,1.5),tasks:[],done:0,kcd:25,acd:6,disg:null,disgUntil:0,protUntil:0,
+  hist:[],trail:[],log:[],sus:{},witnessed:[],reportIn:0,reportBody:null,assigned:null,assignWait:0,speed:BOT_SPEED*rnd(0.93,1.07),stepAcc:0,fs:1,mvA:0,petS:null,cfg:cfg||botCfg()}; }
+function makeState(M,chars,pl,opts){
+ chars.forEach((c,i)=>{ const a=i/chars.length*6.28; c.x=M.button.x+Math.cos(a)*115; c.y=M.button.y+Math.sin(a)*80+20; c.face=Math.cos(a)<0?-1:1; c.fs=c.face; if(!c.hum) c.kcd=rnd(32,42); else { c.kcd=opts.humans?15:12; c.acd=4; } });
+ chars.forEach(c=>{ if(c.team==='agent'&&!c.tasks.length) c.tasks=shuffle(S_M_ST(M)).slice(0,5); });
  const total=chars.filter(c=>c.team==='agent').length*5;
- S={M,city:opts.city,C:M.C,opts,chars,P:pl,bodies:[],t:0,phase:'play',sab:null,sabCd:28,pScd:10,tasksTotal:total,tasksDone:0,buttonUses:1,
+ return {M,city:opts.city,C:M.C,opts,chars,P:pl,bodies:[],t:0,phase:'play',sab:null,sabCd:28,pScd:10,tasksTotal:total,tasksDone:0,buttonUses:1,net:opts.net||null,
   cam:{x:pl.x,y:pl.y},floaters:[],fx:{radarUntil:0,sporUntil:0},senseT:0,histT:0,trailT:0,ui:{},meetingCount:0,lastBodyT:-99,
   stats:{tasks:0,kills:0,correctVotes:0,abilities:0,fixes:0},weather:initWeather(M.C.weather),shake:0,started:performance.now(),tut:{step:0,firstTask:false},flashUntil:0};
+}
+const S_M_ST=M=>M.stations.map(s=>s.i);
+function startMatch(opts){
+ const M=buildMap(opts.city); mapImg=prerenderMap(M);
+ let chars, pl;
+ if(!opts.humans){
+  const others=shuffle(CHARS.map(c=>c.id).filter(id=>id!==opts.charId)).slice(0,7);
+  const pSab=ROLES[opts.role].team==='sab';
+  const sabRoles = pSab ? [opts.role==='muldvarp'?'kameleont':'muldvarp'] : shuffle(['muldvarp','kameleont']);
+  const agentRoles = shuffle(['detektiv','ingenior','hacker','livvakt','agent','agent','agent'].filter((r,i,a)=>!(r===opts.role&&a.indexOf(r)===i)));
+  chars=[mkChar(M,opts.charId,true,opts.role,Profile.equipCfg())];
+  others.forEach((id,i)=>{ const role = i<sabRoles.length ? sabRoles[i] : agentRoles.pop()||'agent'; chars.push(mkChar(M,id,false,role)); });
+  pl=chars[0]; pl.nm=(typeof playerName==='function')?playerName(opts.charId):null;
+ } else {
+  // online (vert): ekte spillere + KI-fyll opp til 8
+  const used=new Set(), H=opts.humans.map(h=>{ let id=h.charId; if(!CH[id]||used.has(id)) id=CHARS.map(c=>c.id).find(x=>!used.has(x)); used.add(id); return Object.assign({},h,{id}); });
+  const bots=shuffle(CHARS.map(c=>c.id).filter(id=>!used.has(id))).slice(0,Math.max(0,8-H.length));
+  const F=opts.forceRoles||{}; const forced=H.map(h=>F[h.pid]&&ROLES[F[h.pid]]?F[h.pid]:null);
+  let sabNeed=2-forced.filter(r=>r&&ROLES[r].team==='sab').length;
+  const sabPool=shuffle(['muldvarp','kameleont'].filter(r=>!forced.includes(r))), agPool=shuffle(['detektiv','ingenior','hacker','livvakt'].filter(r=>!forced.includes(r)));
+  const n=H.length+bots.length, free=n-forced.filter(Boolean).length; const pool=[];
+  for(let i=0;i<Math.max(0,sabNeed)&&pool.length<free;i++) pool.push(sabPool[i]||'muldvarp');
+  while(pool.length<free) pool.push(agPool.length?agPool.pop():'agent');
+  shuffle(pool);
+  chars=[]; H.forEach((h,i)=>{ const c=mkChar(M,h.id,!!h.me,forced[i]||pool.pop(),h.cfg); c.hum=true; c.remote=!h.me; c.nm=h.name; c.pid=h.pid; c.posSeq=0; c.btn=1; chars.push(c); if(h.me) pl=c; });
+  bots.forEach(id=>chars.push(mkChar(M,id,false,pool.pop()||'agent')));
+ }
+ S=makeState(M,chars,pl,opts);
  SFX.ambient(opts.city);
  UI.onMatchStart();
  return S;
@@ -63,13 +82,13 @@ const RN=id=>S.M.R[id]?S.M.R[id].name:'korridoren';
 // ---------- OPPDATERING ----------
 function loop(ts){
  const dt=Math.min(0.05,(ts-(lastT||ts))/1000); lastT=ts;
- if(S){ const n=window.__speed||1; for(let i=0;i<n;i++) if(S.phase==='play') update(dt); render(dt); UI.frame(dt); }
+ if(S){ lastLoopAt=performance.now(); const n=window.__speed||1; const cl=S.net&&!S.net.host; for(let i=0;i<n;i++) if(S.phase==='play') (cl?NET.clientUpdate(dt):update(dt)); render(dt); UI.frame(dt); }
  requestAnimationFrame(loop);
 }
 function update(dt){
  S.t+=dt; const P=S.P;
  updatePlayer(dt);
- for(const c of S.chars){ c.kcd=Math.max(0,c.kcd-dt); c.acd=Math.max(0,c.acd-dt); if(!c.isP) updateBot(c,dt); }
+ for(const c of S.chars){ c.kcd=Math.max(0,c.kcd-dt); c.acd=Math.max(0,c.acd-dt); if(!c.hum) updateBot(c,dt); else if(c.remote) NET.remoteUpdate(c,dt); }
  S.pScd=Math.max(0,S.pScd-dt); S.sabCd=Math.max(0,S.sabCd-dt);
  S.senseT-=dt; if(S.senseT<=0){ S.senseT=0.25; sense(); }
  S.histT-=dt; if(S.histT<=0){ S.histT=0.5; for(const c of S.chars){ c.hist.push({t:S.t,room:roomIdAt(c.x,c.y),x:c.x,y:c.y,work:!!c.workSt}); if(c.hist.length>120) c.hist.shift(); } }
@@ -135,6 +154,7 @@ function finishWork(c){
  c.wait=rnd(0.3,1.5);
 }
 function sabBrain(c,dt){
+ if(window.__bjCalmBots) return;
  c.think=(c.think||0)-dt; if(c.think>0) return; c.think=0.3;
  const partnerPlayer=isSab(S.P);
  // sabotasje
@@ -148,33 +168,33 @@ function sabBrain(c,dt){
 }
 function witnessesOf(k,v){ return S.chars.filter(o=>o.alive&&o!==k&&o!==v&&!isSab(o)&&dist(o,k)<340&&los(S.M,o,k)); }
 function doKill(k,v){
- if(v.protUntil>S.t){ k.kcd=10; floater(v.x,v.y-60,'Blokkert av livvakten!','#7fd3ff'); SFX.fail(); if(v.protBy&&!v.protBy.isP){ v.protBy.sus[look(k)]=(v.protBy.sus[look(k)]||0)+90; v.protBy.wantButton=true; v.protBy.reportIn=1; } if(v.isP||k.isP) UI.hint('Livvakten blokkerte angrepet!','warn'); return false; }
+ if(v.protUntil>S.t){ k.kcd=10; floater(v.x,v.y-60,'Blokkert av livvakten!','#7fd3ff'); SFX.fail(); if(v.protBy&&!v.protBy.hum){ v.protBy.sus[look(k)]=(v.protBy.sus[look(k)]||0)+90; v.protBy.wantButton=true; v.protBy.reportIn=1; } if(v.isP||k.isP) UI.hint('Livvakten blokkerte angrepet!','warn'); return false; }
  const app=look(k);
  v.alive=false; v.ghost=true; v.path=[]; v.workSt=null; v.assigned=null;
  const b={id:v.id,look:v.id,x:v.x,y:v.y,killer:k.id,app,t:S.t,room:roomIdAt(v.x,v.y),reported:false,cfg:v.cfg};
  S.bodies.push(b); S.lastBodyT=S.t;
- k.x=v.x+ (k.x<v.x?-18:18); k.y=v.y; k.kcd = k.isP ? 22 : rnd(45,56); k.path=[]; k.dest=null;
- if(k.isP) S.stats.kills++;
+ k.x=v.x+ (k.x<v.x?-18:18); k.y=v.y; k.kcd = k.hum ? 22 : rnd(45,56); k.path=[]; k.dest=null;
+ if(k===S.P) S.stats.kills++; if(k.remote&&S.net) NET.sendPos(k);
  // vitner
- for(const o of S.chars){ if(o.isP||!o.alive||o===k||isSab(o)) continue; if(dist(o,k)<360&&los(S.M,o,k)){ o.sus[app]=150; o.witnessed.push({k:app,v:v.id,room:b.room}); o.reportBody=b; o.reportIn=rnd(0.7,1.6); } }
+ for(const o of S.chars){ if(o.hum||!o.alive||o===k||isSab(o)) continue; if(dist(o,k)<360&&los(S.M,o,k)){ o.sus[app]=150; o.witnessed.push({k:app,v:v.id,room:b.room}); o.reportBody=b; o.reportIn=rnd(0.7,1.6); } }
  SFX.takedown();
  const seen = canSee(k)||canSee(v)||v.isP;
- if(v.isP){ UI.playerDowned(CH[app]); }
- else if(seen&&!k.isP) UI.hint(CH[app].name+' slo ut '+v.d.name+'! Rapporter!','warn');
+ if(v.isP){ UI.playerDowned(CH[app]); } else if(v.remote&&S.net) NET.toChar(v,{k:'downed',app});
+ else if(seen&&k!==S.P) UI.hint(NM(app)+' slo ut '+NM(v.id)+'! Rapporter!','warn');
  if(seen) S.shake=0.35;
  // flukt via tunnel
- if(!k.isP){ const r=roomIdAt(k.x,k.y); const t=S.M.tunnels.find(t=>t.a.room===r||t.b.room===r); if(t&&Math.random()<0.75){ const end=t.a.room===r?'a':'b'; const p=t[end]; c_goDirect(k,p,'tunnel',{tun:t,end}); } }
+ if(!k.hum){ const r=roomIdAt(k.x,k.y); const t=S.M.tunnels.find(t=>t.a.room===r||t.b.room===r); if(t&&Math.random()<0.75){ const end=t.a.room===r?'a':'b'; const p=t[end]; c_goDirect(k,p,'tunnel',{tun:t,end}); } }
  checkWin(); return true;
 }
 function c_goDirect(c,p,kind,extra){ c.path=[{x:p.x,y:p.y}]; c.dest=Object.assign({room:p.room,kind,x:p.x,y:p.y},extra); c.workSt=null; }
 function useTunnel(c,t,end){
  const from=t[end], to=t[end==='a'?'b':'a'];
  // vitner ved inngang og utgang
- for(const o of S.chars){ if(o.isP||!o.alive||o===c||isSab(o)) continue; if((dist(o,from)<340&&los(S.M,o,from))||(dist(o,to)<340&&los(S.M,o,to))){ o.sus[look(c)]=(o.sus[look(c)]||0)+110; o.log.push({id:look(c),room:from.room,t:S.t,tunnel:true}); if(Math.random()<0.6){ o.wantButton=true; o.reportIn=rnd(1.2,2.5);} } }
- c.x=to.x; c.y=to.y+6; c.room=to.room; c.path=[]; if(c.isP){ SFX.whoosh(); S.cam.x=c.x; S.cam.y=c.y; UI.fade(); }
+ for(const o of S.chars){ if(o.hum||!o.alive||o===c||isSab(o)) continue; if((dist(o,from)<340&&los(S.M,o,from))||(dist(o,to)<340&&los(S.M,o,to))){ o.sus[look(c)]=(o.sus[look(c)]||0)+110; o.log.push({id:look(c),room:from.room,t:S.t,tunnel:true}); if(Math.random()<0.6){ o.wantButton=true; o.reportIn=rnd(1.2,2.5);} } }
+ c.x=to.x; c.y=to.y+6; c.room=to.room; c.path=[]; if(c.isP){ SFX.whoosh(); S.cam.x=c.x; S.cam.y=c.y; UI.fade(); } else if(c.remote&&S.net) NET.sendPos(c);
 }
 function sense(){
- for(const c of S.chars){ if(c.isP||!c.alive||isSab(c)&&false) continue;
+ for(const c of S.chars){ if(c.hum||!c.alive) continue;
   for(const o of S.chars){ if(o===c||!o.alive) continue; if(dist(c,o)<360&&los(S.M,c,o)){ c.log.push({id:look(o),room:roomIdAt(o.x,o.y),t:S.t}); } }
   if(c.log.length>200) c.log.splice(0,c.log.length-200);
   if(!isSab(c)&&c.reportIn<=0) for(const b of S.bodies){ if(!b.reported&&dist(c,b)<300&&los(S.M,c,b)){ c.reportBody=b; c.reportIn=rnd(0.5,1.1); break; } }
@@ -192,23 +212,23 @@ function startSab(type,by){
  else if(type==='jam') s.until=S.t+40;
  else if(type==='alarm'){ s.until=S.t+45; s.panels=[{done:false},{done:false}]; }
  else if(type==='lockdown'){ s.until=S.t+14; const cand=shuffle(S.M.links.filter(l=>!l.rects.some(r=>S.P.x>r.x-20&&S.P.x<r.x+r.w+20&&S.P.y>r.y-20&&S.P.y<r.y+r.h+20&&!roomAt(S.M,S.P.x,S.P.y)))); s.links=cand.slice(0,3); s.links.forEach(l=>l.blocked=true); }
- S.sab=s; S.sabCd=40; if(by.isP){ S.pScd=32; S.stats.abilities++; }
+ S.sab=s; S.sabCd=40; if(by===S.P){ S.pScd=32; S.stats.abilities++; }
  // tildel KI-fiksere
  const keysToFix = type==='alarm'?['alarm0','alarm1']:type==='lockdown'?[]:[type==='blackout'?'power':'comms'];
- const helpers=S.chars.filter(c=>!c.isP&&c.alive&&c.team==='agent');
+ const helpers=S.chars.filter(c=>!c.hum&&c.alive&&c.team==='agent');
  keysToFix.forEach((k,i)=>{ const pt=fixPoint(k); const cand=helpers.filter(h=>!h.assigned).sort((a,b)=>dist(a,pt)-dist(b,pt)); const h=cand.find(h=>h.role==='ingenior')&&type!=='alarm'?cand.find(h=>h.role==='ingenior'):cand[0]; if(h){ h.assigned=k; h.assignWait= isSab(S.P)? rnd(2,5) : rnd(4,9); } });
  SFX.siren(); UI.sabStarted(s);
  return true;
 }
 function applyFix(key,by){
  const s=S.sab; if(!s) return;
- if(s.type==='alarm'&&key.startsWith('alarm')){ s.panels[+key.slice(5)].done=true; if(by&&by.isP) floater(by.x,by.y-60,'Panel sikret!','#7dff9a'); if(s.panels.every(p=>p.done)) endSab(true,by); else { UI.sabUpdate(); } }
+ if(s.type==='alarm'&&key.startsWith('alarm')){ s.panels[+key.slice(5)].done=true; if(by&&by===S.P) floater(by.x,by.y-60,'Panel sikret!','#7dff9a'); if(s.panels.every(p=>p.done)) endSab(true,by); else { UI.sabUpdate(); } }
  else if((s.type==='blackout'&&key==='power')||(s.type==='jam'&&key==='comms')) endSab(true,by);
 }
 function endSab(fixed,by){
  const s=S.sab; if(!s) return; if(s.links) s.links.forEach(l=>l.blocked=false);
  S.sab=null; S.chars.forEach(c=>{ c.assigned=null; });
- if(fixed&&by&&by.isP){ S.stats.fixes++; Profile.addPending(10,'Sabotasje fikset'); floater(by.x,by.y-70,'+10 XP','#ffe066'); SFX.chime(); }
+ if(fixed&&by&&by===S.P){ S.stats.fixes++; Profile.addPending(10,'Sabotasje fikset'); floater(by.x,by.y-70,'+10 XP','#ffe066'); SFX.chime(); }
  UI.sabEnded(fixed,by);
 }
 function updateSab(dt){
@@ -237,6 +257,7 @@ function computeUI(){
  }
 }
 function playerUse(){
+ if(S.net&&!S.net.host) return NET.clientUse();
  const P=S.P, p=S.ui.primary; if(!p||S.phase!=='play') return;
  SFX.init();
  if(p.kind==='report'){ startMeeting(P,p.b); }
@@ -245,18 +266,19 @@ function playerUse(){
  else if(p.kind==='tunnel'){ useTunnel(P,p.t,p.end); }
  else if(p.kind==='button'){ if(p.disabled){ UI.hint(S.buttonUses<=0?'Du har brukt krisemøteknappen.':'Kan ikke kalle møte under alarmen!','warn'); return; } S.buttonUses--; startMeeting(P,null); }
 }
-function playerKill(){ const P=S.P; if(!isSab(P)||!P.alive||P.kcd>0||!S.ui.killTarget) return; SFX.init(); const ok=doKill(P,S.ui.killTarget); if(ok){ Profile.addPending(40,'Takedown'); floater(P.x,P.y-70,'+40 XP','#ff7a7a'); } }
+function playerKill(){ if(S.net&&!S.net.host) return NET.clientKill(); const P=S.P; if(!isSab(P)||!P.alive||P.kcd>0||!S.ui.killTarget) return; SFX.init(); const ok=doKill(P,S.ui.killTarget); if(ok){ Profile.addPending(40,'Takedown'); floater(P.x,P.y-70,'+40 XP','#ff7a7a'); } }
 function playerAbility(){
+ if(S.net&&!S.net.host) return NET.clientAbility();
  const P=S.P, R=ROLES[P.role]; if(!R.ab||P.acd>0||!P.alive) return; SFX.init();
  if(P.role==='muldvarp'){ UI.toggleSabMenu(); return; }
- if(P.role==='detektiv'){ S.fx.sporUntil=S.t+R.dur; P.acd=R.cd; SFX.chime(); const b=S.bodies.find(b=>dist(P,b)<260); UI.hint(b? 'Sporene ved '+CH[b.look].name+' er '+CH[CH[b.killer]?b.killer:b.app].colorName.toUpperCase()+'! Fargen avslører gjerningspersonen.' : 'Fotspor synlige! Gå til en nedslått agent for et sterkt spor.','good'); if(b) S.clue={col:CH[b.killer].colorName,killer:b.killer}; }
+ if(P.role==='detektiv'){ S.fx.sporUntil=S.t+R.dur; P.acd=R.cd; SFX.chime(); const b=S.bodies.find(b=>dist(P,b)<260); UI.hint(b? 'Sporene ved '+NM(b.look)+' er '+CH[CH[b.killer]?b.killer:b.app].colorName.toUpperCase()+'! Fargen avslører gjerningspersonen.' : 'Fotspor synlige! Gå til en nedslått agent for et sterkt spor.','good'); if(b) S.clue={col:CH[b.killer].colorName,killer:b.killer}; }
  else if(P.role==='hacker'){ if(S.sab&&S.sab.type==='jam'){ UI.hint('Kameraene er jammet! Fiks dem først.','warn'); return; } S.fx.radarUntil=S.t+R.dur; P.acd=R.cd; SFX.chime(); UI.hint('CCTV-puls: alle figurer vises i 4 sekunder.','good'); }
- else if(P.role==='livvakt'){ let best=null,bd=170; for(const c of S.chars){ if(c===P||!c.alive) continue; const d=dist(P,c); if(d<bd){bd=d;best=c;} } if(!best){ UI.hint('Gå nærmere en medagent for å beskytte.','warn'); return; } best.protUntil=S.t+R.dur; best.protBy=P; P.acd=R.cd; SFX.chime(); UI.hint('Du beskytter '+best.d.name+' i 12 sekunder.','good'); }
+ else if(P.role==='livvakt'){ let best=null,bd=170; for(const c of S.chars){ if(c===P||!c.alive) continue; const d=dist(P,c); if(d<bd){bd=d;best=c;} } if(!best){ UI.hint('Gå nærmere en medagent for å beskytte.','warn'); return; } best.protUntil=S.t+R.dur; best.protBy=P; P.acd=R.cd; SFX.chime(); UI.hint('Du beskytter '+NM(best.id)+' i 12 sekunder.','good'); }
  else if(P.role==='ingenior'){ if(!S.sab){ UI.hint('Ingen sabotasje å fikse akkurat nå.','info'); return; } P.acd=R.cd; const k=sabFixKeys()[0]; if(S.sab.type==='lockdown') endSab(true,P); else if(k) applyFix(k,P); SFX.chime(); }
- else if(P.role==='kameleont'){ const opts=S.chars.filter(c=>c!==P&&c.alive&&!isSab(c)); if(!opts.length) return; const t=pick(opts); P.disg=t.id; P.disgUntil=S.t+R.dur; P.acd=R.cd; SFX.whoosh(); UI.hint('Du ser ut som '+t.d.name+' i 12 sekunder. Vitner vil se '+t.d.name+'!','good'); }
+ else if(P.role==='kameleont'){ const opts=S.chars.filter(c=>c!==P&&c.alive&&!isSab(c)); if(!opts.length) return; const t=pick(opts); P.disg=t.id; P.disgUntil=S.t+R.dur; P.acd=R.cd; SFX.whoosh(); UI.hint('Du ser ut som '+NM(t.id)+' i 12 sekunder. Vitner vil se '+NM(t.id)+'!','good'); }
  S.stats.abilities++;
 }
-function playerSab(type){ const P=S.P; if(!isSab(P)||!P.alive||S.pScd>0||S.sab) return false; SFX.init(); return startSab(type,P); }
+function playerSab(type){ if(S.net&&!S.net.host) return NET.clientSab(type); const P=S.P; if(!isSab(P)||!P.alive||S.pScd>0||S.sab) return false; SFX.init(); return startSab(type,P); }
 function floater(x,y,text,col){ S.floaters.push({x,y,text,col,t:0}); }
 
 // ---------- KRISEMØTE ----------
@@ -270,22 +292,23 @@ function startMeeting(caller,body){
  m.lines=buildDiscussion(m);
  S.meeting=m; SFX.gavel();
  UI.showMeeting(m);
+ if(S.net&&S.net.host) NET.meetingStarted(m);
 }
 function sayPrefix(c){ return Math.random()<0.55? pick(VOICE[c.d.pers].pre)+' ' : ''; }
 function buildDiscussion(m){
- const L=[], ev=m.ev, bots=shuffle(S.chars.filter(c=>c.alive&&!c.isP));
- if(m.caller&&!m.caller.isP) { bots.splice(bots.indexOf(m.caller),1); bots.unshift(m.caller); }
+ const L=[], ev=m.ev, bots=shuffle(S.chars.filter(c=>c.alive&&!c.hum));
+ if(m.caller&&!m.caller.hum) { bots.splice(bots.indexOf(m.caller),1); bots.unshift(m.caller); }
  const tk=ev?ev.t:S.t, kroom=ev?ev.room:null, claims={};
  const push=(c,text,target,w)=>L.push({who:c.id,text,target:target||null,w:w||0});
- if(m.caller){ const c=m.caller; if(c.isP) L.push({who:c.id,text: m.body? 'Jeg fant '+CH[m.body.look].name+' slått ut i '+RN(m.body.room)+'!':'Jeg trykket på krisemøteknappen!',player:true});
-  else if(m.body) push(c,sayPrefix(c)+'Jeg fant '+CH[m.body.look].name+' slått ut i '+RN(m.body.room)+'!');
+ if(m.caller){ const c=m.caller; if(c.hum) L.push({who:c.id,text: m.body? 'Jeg fant '+NM(m.body.look)+' slått ut i '+RN(m.body.room)+'!':'Jeg trykket på krisemøteknappen!',player:true});
+  else if(m.body) push(c,sayPrefix(c)+'Jeg fant '+NM(m.body.look)+' slått ut i '+RN(m.body.room)+'!');
   else push(c,sayPrefix(c)+'Jeg innkalte til krisemøte. Noe er veldig galt her!'); }
  for(const c of bots){
   const honest=!isSab(c); let n=0;
   // vitne
-  if(honest&&ev){ const w=c.witnessed.find(w=>w.v===ev.id); if(w&&S.chars.find(x=>x.id===w.k&&x.alive)){ push(c,sayPrefix(c)+'Jeg SÅ '+CH[w.k].name+' slå ut '+CH[w.v].name+' i '+RN(w.room)+'! Ingen tvil!',w.k,60); n++; } }
+  if(honest&&ev){ const w=c.witnessed.find(w=>w.v===ev.id); if(w&&S.chars.find(x=>x.id===w.k&&x.alive)){ push(c,sayPrefix(c)+'Jeg SÅ '+NM(w.k)+' slå ut '+NM(w.v)+' i '+RN(w.room)+'! Ingen tvil!',w.k,60); n++; } }
   // tunnelbruk sett
-  if(honest&&n===0){ const tl=c.log.filter(l=>l.tunnel&&S.t-l.t<120).pop(); if(tl&&S.chars.find(x=>x.id===tl.id&&x.alive)){ push(c,'Jeg så '+CH[tl.id].name+' krype ut av en hemmelig tunnel i '+RN(tl.room)+'! Bare muldvarper gjør det.',tl.id,50); n++; } }
+  if(honest&&n===0){ const tl=c.log.filter(l=>l.tunnel&&S.t-l.t<120).pop(); if(tl&&S.chars.find(x=>x.id===tl.id&&x.alive)){ push(c,'Jeg så '+NM(tl.id)+' krype ut av en hemmelig tunnel i '+RN(tl.room)+'! Bare muldvarper gjør det.',tl.id,50); n++; } }
   // hvor var jeg
   const h=histAt(c,tk); let claim=h.room;
   if(!honest){ if(claim===kroom||!claim||Math.random()<0.4){ const opts=S.M.rooms.filter(r=>r.id!==kroom); claim=pick(opts).id; } }
@@ -295,33 +318,33 @@ function buildDiscussion(m){
   if(ev){
    if(honest){ const seen=c.log.filter(l=>Math.abs(l.t-tk)<9&&l.id!==c.id&&S.chars.find(x=>x.id===l.id&&x.alive)); const nearKill=seen.filter(l=>l.room===kroom); const s=(nearKill.length?pick(nearKill):seen.length?pick(seen):null);
     nearKill.forEach(l=>{ c.sus[l.id]=(c.sus[l.id]||0)+30; });
-    if(s&&Math.random()<0.85) push(c,'Jeg så '+CH[s.id].name+(s.room===kroom?' rett ved '+RN(s.room)+' – like før det skjedde!':' i '+RN(s.room)+'.'),s.room===kroom?s.id:null,s.room===kroom?18:0); }
-   else if(Math.random()<0.6){ const tg=pick(S.chars.filter(x=>x.alive&&!isSab(x)&&x!==c)); if(tg) push(c,'Jeg så '+tg.d.name+' snike rundt nær '+RN(kroom)+'. Mistenkelig…',tg.id,15); }
+    if(s&&Math.random()<0.85) push(c,'Jeg så '+NM(s.id)+(s.room===kroom?' rett ved '+RN(s.room)+' – like før det skjedde!':' i '+RN(s.room)+'.'),s.room===kroom?s.id:null,s.room===kroom?18:0); }
+   else if(Math.random()<0.6){ const tg=pick(S.chars.filter(x=>x.alive&&!isSab(x)&&x!==c)); if(tg) push(c,'Jeg så '+NM(tg.id)+' snike rundt nær '+RN(kroom)+'. Mistenkelig…',tg.id,15); }
   }
   // rollebaserte spor
-  if(honest&&ev&&c.role==='detektiv'&&m.body&&Math.random()<0.75){ const k=CH[ev.killer]; push(c,'Detektiv-rapport: fotsporene ved '+CH[ev.look].name+' var '+k.colorName.toUpperCase()+'.',null,0); c.sus[ev.killer]=(c.sus[ev.killer]||0)+40; L[L.length-1].clueColor=k.colorName; L[L.length-1].clueKiller=ev.killer; S.chars.forEach(o=>{ if(!o.isP&&o.alive&&!isSab(o)&&o!==c&&o.id!==ev.killer) o.sus[ev.killer]=(o.sus[ev.killer]||0)+38; }); }
-  if(honest&&ev&&c.role==='hacker'&&Math.random()<0.7){ const tg=pick(S.chars.filter(x=>x!==c&&x.alive)); if(tg){ const hh=histAt(tg,tk); push(c,'Hacker-logg: kameraene fanget '+tg.d.name+' i '+RN(hh.room)+' akkurat da.'); claims['_cam_'+tg.id]=hh.room; } }
+  if(honest&&ev&&c.role==='detektiv'&&m.body&&Math.random()<0.75){ const k=CH[ev.killer]; push(c,'Detektiv-rapport: fotsporene ved '+NM(ev.look)+' var '+k.colorName.toUpperCase()+'.',null,0); c.sus[ev.killer]=(c.sus[ev.killer]||0)+40; L[L.length-1].clueColor=k.colorName; L[L.length-1].clueKiller=ev.killer; S.chars.forEach(o=>{ if(!o.hum&&o.alive&&!isSab(o)&&o!==c&&o.id!==ev.killer) o.sus[ev.killer]=(o.sus[ev.killer]||0)+38; }); }
+  if(honest&&ev&&c.role==='hacker'&&Math.random()<0.7){ const tg=pick(S.chars.filter(x=>x!==c&&x.alive)); if(tg){ const hh=histAt(tg,tk); push(c,'Hacker-logg: kameraene fanget '+NM(tg.id)+' i '+RN(hh.room)+' akkurat da.'); claims['_cam_'+tg.id]=hh.room; } }
   // anklage
   const top=Object.entries(c.sus).filter(([id])=>id!==c.id&&S.chars.find(x=>x.id===id&&x.alive)).sort((a,b)=>b[1]-a[1])[0];
-  if(honest&&top&&top[1]>=45) push(c,pick(['Jeg stemmer på '+CH[top[0]].name+'.','Det er '+CH[top[0]].name+', jeg kjenner det på meg.','Alle pekere går mot '+CH[top[0]].name+'.']),top[0],25);
+  if(honest&&top&&top[1]>=45) push(c,pick(['Jeg stemmer på '+NM(top[0])+'.','Det er '+NM(top[0])+', jeg kjenner det på meg.','Alle pekere går mot '+NM(top[0])+'.']),top[0],25);
  }
  // motsigelser
- for(const a of bots){ if(isSab(a)) continue; for(const b of bots){ if(a===b||!claims[b.id]) continue; const sl=a.log.find(l=>l.id===b.id&&Math.abs(l.t-tk)<5&&l.room&&l.room!==claims[b.id]); if(sl&&Math.random()<0.8){ push(a,'Stopp! '+b.d.name+' sier '+RN(claims[b.id])+', men jeg så '+b.d.name+' i '+RN(sl.room)+'!',b.id,45); a.sus[b.id]=(a.sus[b.id]||0)+50; break; } } }
+ for(const a of bots){ if(isSab(a)) continue; for(const b of bots){ if(a===b||!claims[b.id]) continue; const sl=a.log.find(l=>l.id===b.id&&Math.abs(l.t-tk)<5&&l.room&&l.room!==claims[b.id]); if(sl&&Math.random()<0.8){ push(a,'Stopp! '+NM(b.id)+' sier '+RN(claims[b.id])+', men jeg så '+NM(b.id)+' i '+RN(sl.room)+'!',b.id,45); a.sus[b.id]=(a.sus[b.id]||0)+50; break; } } }
  // forsvar
  const accused={}; L.forEach(l=>{ if(l.target) accused[l.target]=(accused[l.target]||0)+l.w; });
- Object.entries(accused).filter(([id,w])=>w>=25).forEach(([id])=>{ const c=S.chars.find(x=>x.id===id); if(c&&c.alive&&!c.isP) push(c, isSab(c)? pick(['Hva?! Jeg var i '+RN(claims[id]||c.room)+' hele tiden!','Dette er et komplott!','Dere tar feil person, folkens.']) : pick(['Det var ikke meg, jeg sverger!','Sjekk oppdragene mine – jeg er agent!','Jeg er uskyldig!'])); });
+ Object.entries(accused).filter(([id,w])=>w>=25).forEach(([id])=>{ const c=S.chars.find(x=>x.id===id); if(c&&c.alive&&!c.hum) push(c, isSab(c)? pick(['Hva?! Jeg var i '+RN(claims[id]||c.room)+' hele tiden!','Dette er et komplott!','Dere tar feil person, folkens.']) : pick(['Det var ikke meg, jeg sverger!','Sjekk oppdragene mine – jeg er agent!','Jeg er uskyldig!'])); });
  if(!ev&&!L.some(l=>l.target)){ bots.slice(0,3).forEach(c=>push(c,sayPrefix(c)+pick(['Ingen har sett noe ennå.','Hold øynene åpne, folkens.','Hvem trykket på knappen? Hva så du?']))); }
  // lytt: påvirkning
- L.forEach(l=>{ if(!l.target) return; S.chars.forEach(o=>{ if(o.isP||!o.alive||o.id===l.who||isSab(o)) return; if(o.id===l.target){ o.sus[l.who]=(o.sus[l.who]||0)+30; return; } o.sus[l.target]=(o.sus[l.target]||0)+l.w*0.8; }); });
+ L.forEach(l=>{ if(!l.target) return; S.chars.forEach(o=>{ if(o.hum||!o.alive||o.id===l.who||isSab(o)) return; if(o.id===l.target){ o.sus[l.who]=(o.sus[l.who]||0)+30; return; } o.sus[l.target]=(o.sus[l.target]||0)+l.w*0.8; }); });
  return L.slice(0,16);
 }
 function playerAccuse(id){ const m=S.meeting; if(!m||m.accused) return; m.accused=id; const P=S.P;
- S.chars.forEach(o=>{ if(o.isP||!o.alive||isSab(o)||o.id===id) return; o.sus[id]=(o.sus[id]||0)+28; });
- return {who:P.id,text:'Jeg mistenker '+CH[id].name+'!',player:true,target:id}; }
+ S.chars.forEach(o=>{ if(o.hum||!o.alive||isSab(o)||o.id===id) return; o.sus[id]=(o.sus[id]||0)+28; });
+ return {who:P.id,text:'Jeg mistenker '+NM(id)+'!',player:true,target:id}; }
 function botVotes(m){
  const V={}; const al=S.chars.filter(c=>c.alive);
- for(const c of al){ if(c.isP) continue;
-  if(isSab(c)){ const agents=al.filter(x=>!isSab(x)); let best=null,bs=-1; agents.forEach(a=>{ const s=al.reduce((sum,o)=>sum+(o.isP||isSab(o)?0:(o.sus[a.id]||0)),0)+rnd(0,25); if(s>bs){bs=s;best=a;} }); V[c.id]= (bs>30||Math.random()<0.6)&&best? best.id : 'skip'; continue; }
+ for(const c of al){ if(c.hum) continue;
+  if(isSab(c)){ const agents=al.filter(x=>!isSab(x)); let best=null,bs=-1; agents.forEach(a=>{ const s=al.reduce((sum,o)=>sum+(o.hum||isSab(o)?0:(o.sus[a.id]||0)),0)+rnd(0,25); if(s>bs){bs=s;best=a;} }); V[c.id]= (bs>30||Math.random()<0.6)&&best? best.id : 'skip'; continue; }
   const th={nervos:60,arrogant:30,kald:42,rolig:50}[c.d.pers]||45;
   const ent=Object.entries(c.sus).filter(([id])=>id!==c.id&&al.find(x=>x.id===id)).map(([id,s])=>[id,s+rnd(-8,8)]).sort((a,b)=>b[1]-a[1])[0];
   V[c.id]= ent&&ent[1]>=th ? ent[0] : 'skip';
@@ -338,12 +361,14 @@ function tallyVotes(m){
  return m.result;
 }
 function finishMeeting(){
+ if(S.net&&!S.net.host) return NET.clientFinishMeeting();
  const m=S.meeting, r=m.result, M=S.M;
- if(r&&r.ejected){ const e=r.ejected; e.alive=false; e.ejected=true; e.ghost=false; if(e.isP){ if(isSab(e)) return endGame('agent','Du ble arrestert – muldvarp-laget er avslørt!'); e.ghost=true; } }
+ if(r&&r.ejected){ const e=r.ejected; e.alive=false; e.ejected=true; e.ghost=false; if(e.hum){ if(e.isP&&isSab(e)&&!S.net) return endGame('agent','Du ble arrestert – muldvarp-laget er avslørt!'); e.ghost=true; } }
  S.bodies=[]; S.meeting=null;
  const al=S.chars.filter(c=>c.alive);
- al.forEach((c,i)=>{ const a=i/al.length*6.28; c.x=M.button.x+Math.cos(a)*115; c.y=M.button.y+Math.sin(a)*80+20; c.room=M.button.room; c.path=[]; c.dest=null; c.workSt=null; c.wait=rnd(0.3,1.5); c.witnessed=[]; c.reportIn=0; c.reportBody=null; c.assigned=null; c.wantButton=false; c.kcd=Math.max(c.kcd, c.isP?12:rnd(26,36)); for(const k in c.sus) c.sus[k]*=0.55; });
+ al.forEach((c,i)=>{ const a=i/al.length*6.28; c.x=M.button.x+Math.cos(a)*115; c.y=M.button.y+Math.sin(a)*80+20; c.room=M.button.room; c.path=[]; c.dest=null; c.workSt=null; c.wait=rnd(0.3,1.5); c.witnessed=[]; c.reportIn=0; c.reportBody=null; c.assigned=null; c.wantButton=false; c.kcd=Math.max(c.kcd, c.hum?12:rnd(26,36)); for(const k in c.sus) c.sus[k]*=0.55; });
  if(S.P.ghost&&!S.P.alive){ } 
+ if(S.net) NET.afterMeeting();
  S.phase='play'; S.sabCd=Math.max(S.sabCd,18); S.pScd=Math.max(S.pScd,10);
  if(!checkWin()) UI.onResume();
 }
@@ -357,7 +382,7 @@ function checkWin(){
 }
 function endGame(winner,reason){
  if(S.phase==='end') return; S.phase='end'; if(S.sab){ if(S.sab.links) S.sab.links.forEach(l=>l.blocked=false); S.sab=null; }
- SFX.stopAmbient(); const won = (winner==='sab')===isSab(S.P);
+ SFX.stopAmbient(); const won = (winner==='sab')===isSab(S.P); if(S.net&&S.net.host) NET.gameEnded(winner,reason);
  setTimeout(()=>UI.showEnd({winner,reason,won}), 400);
 }
 
@@ -420,7 +445,7 @@ function render(dt){
   drawFigure(g,c.x,c.y,lk,{face:c.fs,phase:c.phase,moving:c.moving,mvAmt:c.mvA,ghost:!c.alive,alpha:radarOnly?0.55:1,outfit:dg?'classic':c.cfg.outfit,hat:dg?'none':c.cfg.hat,acc:dg?'none':c.cfg.acc});
   if(c.workSt&&c.alive&&!c.isP){ g.fillStyle='rgba(255,255,255,0.8)'; g.font='700 13px sans-serif'; g.textAlign='center'; g.fillText('⋯',c.x,c.y-68); }
   g.font='700 13px "Trebuchet MS",sans-serif'; g.textAlign='center'; const partner=isSab(P)&&isSab(c)&&!c.isP;
-  g.fillStyle='rgba(0,0,0,0.55)'; const nm=c.isP?'Du':lk.name; const tw=g.measureText(nm).width+12; rr(g,c.x-tw/2,c.y+6,tw,18,8); g.fill();
+  g.fillStyle='rgba(0,0,0,0.55)'; const nm=NM(look(c)); const tw=g.measureText(nm).width+12; rr(g,c.x-tw/2,c.y+6,tw,18,8); g.fill();
   g.fillStyle=partner?'#ff6b6b':c.isP?'#ffe066':'#ffffff'; g.fillText(nm,c.x,c.y+19);
  });
  // flytetekster
@@ -453,4 +478,5 @@ function drawWeather(g,dt){
   else if(w==='steam'){ p.y-=dt*0.03*p.s; if(p.y<-0.2){p.y=1.2;p.x=Math.random();} const r=60*p.s; const gr=g.createRadialGradient(p.x*VW,p.y*VH,0,p.x*VW,p.y*VH,r); gr.addColorStop(0,'rgba(220,230,240,0.07)'); gr.addColorStop(1,'rgba(220,230,240,0)'); g.fillStyle=gr; g.fillRect(p.x*VW-r,p.y*VH-r,r*2,r*2); }
  });
 }
+function NM(id){ const c=S&&S.chars&&S.chars.find(x=>x.id===id); return (c&&c.nm)||(CH[id]?CH[id].name:'?'); }
 window.BJ={get S(){return S;},startMatch,startMeeting,startSab,doKill,playerUse,playerAbility,playerKill,checkWin,endGame,canSee,walkable:(x,y)=>walkable(S.M,x,y,14)};
