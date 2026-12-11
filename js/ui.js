@@ -59,10 +59,11 @@ const UI=(()=>{
  }
  function roleIcon(k){ return {detektiv:ICONS.spor,ingenior:ICONS.fix,hacker:ICONS.radar,livvakt:ICONS.shield,muldvarp:ICONS.kill,kameleont:ICONS.mask,agent:ICONS.use}[k]; }
  function startOnline(fn){ prep(); fn(); }
- function start(){ prep(); startMatch(sel); }
+ function start(){ prep(); if(sel.gm==='br'||sel.gm==='team') ARENA.startSolo(Object.assign({},sel)); else startMatch(sel); }
  function prep(){ SFX.init(); closeModal(); clearInterval(meetingTimer); ['#meeting','#reveal','#pause','#sabMenu','#downed','#intro'].forEach(q=>$(q).hidden=true); Profile.p.last=Object.assign({},sel); Profile.save(); $('#menu').hidden=true; $('#end').hidden=true; $('#lobby').hidden=true; $('#hud').hidden=false; Profile.pend=[]; }
  // ---------- HUD ----------
  function onMatchStart(){
+  $('#hud').classList.remove('arena'); $('#arenaHud').hidden=true; $('#btnAtk').hidden=true; $('#hudRole').style.color='';
   const P=S.P, R=ROLES[P.role];
   $('#hudPortrait').src=pic(P.id); $('#hudRole').textContent=NM(P.id)+' · '+R.name+(R.team==='sab'?' · SABOTØR':' · AGENT'); $('#hudRole').className=R.team==='sab'?'sabtxt':'';
   $('#btnAbility').hidden=!R.ab||P.role==='muldvarp'; $('#btnKill').hidden=R.team!=='sab'; $('#btnSab').hidden=R.team!=='sab';
@@ -88,6 +89,7 @@ const UI=(()=>{
  function frame(dt){
   if(!S) return;
   if(hintT>0){ hintT-=dt; if(hintT<=0) $('#hint').classList.remove('show'); }
+  if(S.mode) return;
   if(S.phase!=='play') return;
   tutorial();
   hudT-=dt; if(hudT>0) return; hudT=0.08;
@@ -192,6 +194,7 @@ const UI=(()=>{
    if(m.lineIdx>=m.lines.length&&(m.playerVoted||m.time<=0)){ if(!m.playerVoted) castVote(m,'skip'); else maybeTally(); }
   },1150);
   addChat(m.lines[m.lineIdx++]);
+  if(typeof NET!=='undefined') NET.meetingUi(m);
   if(window.__fastMeeting){ m.lines.slice(m.lineIdx).forEach(addChat); m.lineIdx=m.lines.length; }
  }
  function castVote(m,t){ m.votes[S.P.id]=t; m.playerVoted=true; SFX.vote(); markVoted(S.P.id); updVoteBtns(); if(S.net) NET.vote(t); maybeTally(); }
@@ -240,7 +243,7 @@ const UI=(()=>{
   const x0=Profile.lvlXp(L1), x1=Profile.lvlXp(L1+1); e.querySelector('.exp i').style.width=Math.round((p.xp-x0)/(x1-x0)*100)+'%'; e.querySelector('.exptxt').textContent='Nivå '+L1+' · '+Profile.rank(L1)+' · '+p.coins+' mynter';
   if(res.won) SFX.win(); else SFX.fail();
   if(nu.length) setTimeout(()=>SFX.chime(),700);
-  $('#hud').hidden=true;
+  $('#hud').hidden=true; $('#eLobby').hidden=true; ['#eAgain','#eNext'].forEach(q=>$(q).hidden=false);
   if(S.net) NET.onEndShown();
  }
  // ---------- GARDEROBE ----------
@@ -300,7 +303,7 @@ const UI=(()=>{
   $('#btnKill .lb').textContent='SLÅ UT'; $('#btnSab .lb').textContent='SABOTASJE';
  }
  function toMenu(){ $('#end').hidden=true; $('#hud').hidden=true; $('#menu').hidden=false; buildMenu(); }
- return { addChat, markVoted, animTally, startOnline, stopMeeting(){ clearInterval(meetingTimer); }, openWardrobe, buildMenu, bindControls, onMatchStart, frame, hint, modalOpen, taskAllowsMove, closeModal, openTask, openFix, showMeeting, onResume, showEnd, sabStarted, sabUpdate, sabEnded, toggleSabMenu, playerDowned, taskDone, fade, flash, toMenu, start,
+ return { intro, addChat, markVoted, animTally, startOnline, stopMeeting(){ clearInterval(meetingTimer); }, openWardrobe, buildMenu, bindControls, onMatchStart, frame, hint, modalOpen, taskAllowsMove, closeModal, openTask, openFix, showMeeting, onResume, showEnd, sabStarted, sabUpdate, sabEnded, toggleSabMenu, playerDowned, taskDone, fade, flash, toMenu, start,
   test:{ autoTask(){ if(modal&&modal.auto){ modal.auto(); return true;} return false; }, get modal(){return modal;}, sel:()=>sel, setSel(o){ Object.assign(sel,o); } } };
 })();
 

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Byjakt: Muldvarpen – testversjon</title>
 <meta name="theme-color" content="#0b0a14"><meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head><body>
 <canvas id="game"></canvas>
 <div id="loading" class="screen loading"><div class="spin"></div><div>Laster byen…</div></div>
@@ -26,6 +26,7 @@
   </div>
   <div class="namebar"><label for="pName">Spillernavn</label><input id="pName" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Skriv navnet ditt"><span id="pNameOk" class="nameok"></span></div>
   <div class="modesw" id="modesw"><button class="mode on" data-mode="solo"><b>Solo</b><small>mot KI</small></button><button class="mode" data-mode="online"><b>Online</b><small>mot andre</small></button></div>
+  <div class="gmodes" id="gmodes"><button class="gmode" data-gm="classic"><b>Muldvarp</b><small>Klassisk · finn sabotørene</small></button><button class="gmode" data-gm="br"><b>Battle Royale</b><small>Alle mot alle · krympende sone</small></button><button class="gmode" data-gm="team"><b>Lagkamp 4v4</b><small>Blå mot Rød · soner A B C</small></button></div>
   <div id="daily" class="daily"></div>
   <h3>1 · Velg by</h3><div id="cities" class="cities"></div>
   <div id="soloOpts"><h3>2 · Velg side</h3>
@@ -52,12 +53,14 @@
   <div class="topright"><canvas id="minimap"></canvas><div class="tbtns"><button id="btnMute" class="ibtn"></button><button id="btnMenu" class="ibtn"></button></div></div>
  </div>
  <div class="toastcol"><div id="sabBanner" class="sabbanner" hidden></div><div id="hint" class="hint"></div></div>
+ <div id="arenaHud" class="arenahud" hidden><div id="ahTop" class="ahtop"></div><div class="ahhp"><div class="ahbar"><i id="ahHpFill"></i><b id="ahShFill"></b></div><span id="ahHpTxt"></span><span id="ahFx" class="ahfx"></span></div><div id="ahFeed" class="ahfeed"></div></div>
  <div id="ghostTag" class="ghosttag" hidden>SPØKELSE · fullfør oppdragene dine</div>
  <div id="joyzone"><div id="joyBase"><div id="joyKnob"></div></div></div>
  <div class="actions">
   <button id="btnSab" class="act sab"><span class="ic"></span><span class="lb"></span><span class="cd"></span></button>
   <button id="btnAbility" class="act abil"><span class="ic"></span><span class="lb"></span><span class="cd"></span></button>
   <button id="btnKill" class="act kill"><span class="ic"></span><span class="lb"></span><span class="cd"></span></button>
+  <button id="btnAtk" class="act atk" hidden><span class="ic"></span><span class="lb">PULS</span><span class="cd"></span></button>
   <button id="btnUse" class="act use"><span class="ic"></span><span class="lb">BRUK</span></button>
  </div>
  <div id="sabMenu" class="sabmenu" hidden></div>
@@ -73,6 +76,7 @@
   <div id="mtHead" class="mthead"></div><div id="mtTimer" class="mttimer"></div>
   <div id="mtGrid" class="mtgrid"></div>
   <div id="mtChat" class="mtchat"></div>
+  <div id="mtQuick" class="mtquick" hidden></div>
   <form id="mtSay" class="mtsay" hidden><input id="mtSayIn" maxlength="140" autocomplete="off" placeholder="Skriv til de andre…"><button type="submit">SEND</button></form>
   <div class="mtvote"><div class="skiprow">Hopp over: <span id="mtSkipVotes"></span></div>
    <div class="mtbtns"><button id="btnAccuse">ANKLAG</button><button id="btnVote" class="primary">STEM</button><button id="btnSkip">HOPP OVER</button></div>
@@ -96,11 +100,12 @@
  <div class="lbtop"><div class="lbcodebox"><small>ROMKODE</small><div id="lbCode" class="lbcode"></div></div><div class="lbshare"><button id="lbCopy" class="onbtn">Kopier invitasjonslenke</button><div id="lbLink" class="lblink"></div></div></div>
  <div id="lbInfo" class="lbinfo"></div>
  <div id="lbPlayers" class="lbplayers"></div>
- <div id="lbHost" class="lbhost"><b class="onlbl">By</b><div id="lbCities" class="lbcities"></div><label class="pubtgl"><input type="checkbox" id="lbPub"><span>Offentlig rom</span></label></div>
+ <div class="lbmid"><div class="lbchat"><b class="onlbl">Lobbychat</b><div id="lbChatLog" class="lbchatlog"></div><form id="lbChatForm" class="lbchatform"><input id="lbChatIn" maxlength="140" autocomplete="off" placeholder="Si hei til de andre…"><button type="submit">SEND</button></form></div>
+ <div id="lbHost" class="lbhost"><b class="onlbl">Spillmodus</b><div id="lbModes" class="lbcities lbmodes"></div><b class="onlbl">By</b><div id="lbCities" class="lbcities"></div><label class="pubtgl"><input type="checkbox" id="lbPub"><span>Offentlig rom</span></label></div></div>
  <div class="lbbtns"><button id="lbLeave">FORLAT</button><button id="lbStart" class="big">START KAMP ▶</button></div>
  <div id="lbNote" class="lbnote"></div>
 </div></div>
 <div id="pause" class="modal" hidden><div class="mcard"><div class="mtitle">Pause</div><p class="msub">Verden står ikke stille i Byjakt – men du kan ta en pust.</p><button id="btnResume" class="big">FORTSETT</button><button id="btnQuit">TIL MENYEN</button></div></div>
 
-<script src="js/data.js?v=3"></script><script src="js/audio.js?v=3"></script><script src="js/render.js?v=3"></script><script src="js/figure.js?v=3"></script><script src="js/figure2.js?v=3"></script><script src="js/pets.js?v=3"></script><script src="js/game.js?v=3"></script><script src="js/ui.js?v=3"></script><script src="js/online.js?v=3"></script>
+<script src="js/data.js?v=4"></script><script src="js/audio.js?v=4"></script><script src="js/render.js?v=4"></script><script src="js/figure.js?v=4"></script><script src="js/figure2.js?v=4"></script><script src="js/pets.js?v=4"></script><script src="js/game.js?v=4"></script><script src="js/ui.js?v=4"></script><script src="js/arena.js?v=4"></script><script src="js/online.js?v=4"></script>
 </body></html>

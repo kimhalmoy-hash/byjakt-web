@@ -5,7 +5,7 @@ const NET=(()=>{
  const SRV=QS.get('srv')||'https://byjakt-online.kimhalmoy-6c0526.workers.dev';
  const WSS=SRV.replace(/^http/,'ws');
  let pid=sessionStorage.getItem('bj_pid'); if(!pid){ pid=Math.random().toString(36).slice(2,10); sessionStorage.setItem('bj_pid',pid); }
- let note='', ws=null, me=null, lobby=null, code=null, pingI=0, snapI=0, meI=0, roomsI=0, inAcc=0, joining=false, inMatch=false, lbRaf=0, profT=0, leaving=false;
+ let lobbyChat=[], quickI=0, note='', ws=null, me=null, lobby=null, code=null, pingI=0, snapI=0, meI=0, roomsI=0, inAcc=0, joining=false, inMatch=false, lbRaf=0, profT=0, leaving=false;
  const api={ mode:localStorage.getItem('byjakt_mode')==='online'?'online':'solo' };
  const $=s=>document.querySelector(s);
  const isHost=()=>!!(lobby&&me&&lobby.host===me);
@@ -32,10 +32,11 @@ const NET=(()=>{
   if(document.activeElement!==inp) inp.value=Profile.p.name||''; inp.placeholder=CH[sel.charId||'vera'].name+' (standard)';
   document.querySelectorAll('#modesw .mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===api.mode));
   const on=api.mode==='online';
-  $('#soloOpts').hidden=on; $('#onlineBox').hidden=!on; $('#playNow2').hidden=on;
-  $('#hChars').textContent=(on?'2':'4')+' · Velg figur';
+  const gm=sel.gm||'classic'; document.querySelectorAll('#gmodes .gmode').forEach(b=>b.classList.toggle('on',b.dataset.gm===gm));
+  $('#soloOpts').hidden=on||gm!=='classic'; $('#onlineBox').hidden=!on; $('#playNow2').hidden=on;
+  $('#hChars').textContent=(on||gm!=='classic'?'2':'4')+' · Velg figur';
   $('#playNow').textContent=on?'SPILL ONLINE ▶':'SPILL NÅ ▶';
-  $('#quickinfo').textContent= on? CITIES[sel.city].name+' · Online mot andre · '+playerName(sel.charId)+' ('+CH[sel.charId].name+')' : CITIES[sel.city].name+' · '+(sel.side==='agent'?'Agent':'Sabotør')+' · '+ROLES[sel.role].name+' · '+playerName(sel.charId);
+  $('#quickinfo').textContent= on? CITIES[sel.city].name+' · '+{classic:'Muldvarp',br:'Battle Royale',team:'Lagkamp 4v4'}[gm]+' · Online · '+playerName(sel.charId)+' ('+CH[sel.charId].name+')' : gm!=='classic'? CITIES[sel.city].name+' · '+{classic:'Muldvarp',br:'Battle Royale',team:'Lagkamp 4v4'}[gm]+' · Solo mot KI · '+playerName(sel.charId) : CITIES[sel.city].name+' · '+(sel.side==='agent'?'Agent':'Sabotør')+' · '+ROLES[sel.role].name+' · '+playerName(sel.charId);
   if(on) startRoomsPoll(); else stopRoomsPoll();
  }
  function bindMenu(){
@@ -45,6 +46,9 @@ const NET=(()=>{
   inp.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') inp.blur(); });
   document.querySelectorAll('#modesw .mode').forEach(b=>b.onclick=()=>{ SFX.init(); SFX.tap(); api.mode=b.dataset.mode; localStorage.setItem('byjakt_mode',api.mode); UI.buildMenu(); });
   $('#onCreate').onclick=()=>createRoom();
+  document.querySelectorAll('#gmodes .gmode').forEach(b=>b.onclick=()=>{ SFX.init(); SFX.tap(); UI.test.setSel({gm:b.dataset.gm}); Profile.p.last.gm=b.dataset.gm; Profile.save(); UI.buildMenu(); });
+  $('#lbChatForm').addEventListener('submit',e=>{ e.preventDefault(); const i=$('#lbChatIn'); const t=i.value.trim(); if(!t) return; send({t:'chat',ch:'lobby',text:t}); i.value=''; });
+  $('#lbChatIn').addEventListener('keydown',e=>e.stopPropagation());
   $('#onJoin').onclick=()=>{ const c=($('#onCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,''); if(c.length!==5) return status('Romkoden har 5 tegn.',true); join(c); };
   $('#onCode').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') $('#onJoin').click(); });
   $('#onQuick').onclick=()=>quick();
@@ -53,7 +57,7 @@ const NET=(()=>{
   $('#lbStart').onclick=()=>hostStart();
   $('#lbPub').onchange=()=>{ if(isHost()) send({t:'cfg',pub:$('#lbPub').checked}); };
   $('#eLobby').onclick=()=>backToLobby();
-  $('#mtSay').addEventListener('submit',e=>{ e.preventDefault(); const i=$('#mtSayIn'); const t=i.value.trim(); if(!t||!S||!S.P.alive) return; send({t:'chat',text:t}); i.value=''; });
+  $('#mtSay').addEventListener('submit',e=>{ e.preventDefault(); const i=$('#mtSayIn'); const t=i.value.trim(); if(!t||!S||!S.meeting) return; if(S.P.alive) send({t:'chat',text:t}); else send({t:'gchat',text:t}); i.value=''; });
   $('#mtSayIn').addEventListener('keydown',e=>e.stopPropagation());
  }
  let roomsBusy=false;
@@ -63,9 +67,9 @@ const NET=(()=>{
  function renderRooms(list){ const box=$('#onList'); if(!box) return; box.innerHTML='';
   if(list===null){ box.innerHTML='<div class="onempty">Får ikke kontakt med serveren akkurat nå.</div>'; return; }
   if(!list.length){ box.innerHTML='<div class="onempty">Ingen åpne rom akkurat nå – opprett et eller trykk Hurtigspill.</div>'; return; }
-  list.forEach(r=>{ const C=CITIES[r.city]||CITIES.tokyo; const b=document.createElement('button'); b.className='onroom'; b.innerHTML='<img src="assets/'+C.img+'.jpg" alt=""><div><b>'+escH(r.host||'Rom')+' sitt rom</b><small>'+C.name+' · kode '+r.code+'</small></div><em>'+r.n+'/8</em>'; b.onclick=()=>join(r.code); box.appendChild(b); }); }
+  list.forEach(r=>{ const C=CITIES[r.city]||CITIES.tokyo; const b=document.createElement('button'); b.className='onroom'; b.innerHTML='<img src="assets/'+C.img+'.jpg" alt=""><div><b>'+escH(r.host||'Rom')+' sitt rom</b><small>'+{classic:'Muldvarp',br:'Battle Royale',team:'Lagkamp 4v4'}[r.mode||'classic']+' · '+C.name+' · kode '+r.code+'</small></div><em>'+r.n+'/8</em>'; b.onclick=()=>join(r.code); box.appendChild(b); }); }
  async function createRoom(pub){ if(joining) return; SFX.init(); SFX.tap(); const sel=UI.test.sel(); status('Oppretter rom…'); joining=true;
-  try{ const r=await fetch(SRV+'/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({city:sel.city,pub:pub!=null?pub:$('#onPub').checked})}); const d=await r.json(); if(!d.code) throw new Error(d.error||'feil'); joining=false; join(d.code); }
+  try{ const r=await fetch(SRV+'/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({city:sel.city,mode:sel.gm||'classic',pub:pub!=null?pub:$('#onPub').checked})}); const d=await r.json(); if(!d.code) throw new Error(d.error||'feil'); joining=false; join(d.code); }
   catch(e){ joining=false; status('Klarte ikke å opprette rom. Prøv igjen.',true); } }
  async function quick(){ SFX.init(); status('Leter etter et åpent rom…'); try{ const r=await fetch(SRV+'/rooms'); const d=await r.json(); const rm=(d.rooms||[])[0]; if(rm) return join(rm.code); }catch(e){} createRoom(true); }
 
@@ -73,7 +77,7 @@ const NET=(()=>{
  function join(c){
   note='';
   if(joining&&ws) return; c=String(c).toUpperCase(); if(ws){ leaving=true; try{ws.close();}catch(e){} ws=null; }
-  joining=true; leaving=false; code=c; status('Kobler til rom '+c+'…'); me=null; lobby=null;
+  joining=true; leaving=false; code=c; lobbyChat=[]; status('Kobler til rom '+c+'…'); me=null; lobby=null;
   let sock; try{ sock=new WebSocket(WSS+'/ws/'+c); }catch(e){ joining=false; return status('Klarte ikke å koble til.',true); }
   ws=sock;
   sock.onopen=()=>{ send(Object.assign({t:'hello',pid},myProfile())); clearInterval(pingI); pingI=setInterval(()=>send({t:'ping'}),25000); };
@@ -89,7 +93,8 @@ const NET=(()=>{
  function onMsg(m){
   switch(m.t){
    case 'err': status(m.msg,true); joining=false; if(!$('#lobby').hidden){ $('#lobby').hidden=true; UI.toMenu(); } return;
-   case 'welcome': me=m.id; joining=false; status(''); return;
+   case 'welcome': me=m.id; joining=false; status(''); lobbyChat=(m.hist||[]).slice(-30); return;
+   case 'gchat': onGChat(m); return;
    case 'lobby': lobby=m; if(m.state==='lobby'&&!inMatch){ if($('#end').hidden) showLobby(); } else if(inMatch) updBadge(); return;
    case 'left': onLeft(m); return;
    case 'abort': if(inMatch){ endLocalMatch(); } note=m.msg; showLobby(); return;
@@ -108,13 +113,15 @@ const NET=(()=>{
   if(!lobby) return; const L=lobby; $('#menu').hidden=true; $('#end').hidden=true; $('#hud').hidden=true; $('#lobby').hidden=false; stopRoomsPoll();
   $('#lbCode').textContent=L.code; $('#lbLink').textContent=inviteLink(L.code);
   const host=isHost(), n=L.players.length;
-  $('#lbInfo').innerHTML='<b>'+CITIES[L.city].name+'</b> · '+(L.pub?'Offentlig rom':'Privat rom')+' · '+n+'/8 spillere'+(n<8?' · <span style="color:#a99fc0">'+(8-n)+' plass'+(8-n===1?'':'er')+' fylles med KI-figurer</span>':'');
+  $('#lbInfo').innerHTML='<b>'+{classic:'Muldvarp',br:'Battle Royale',team:'Lagkamp 4v4'}[L.mode||'classic']+'</b> · <b>'+CITIES[L.city].name+'</b> · '+(L.pub?'Offentlig rom':'Privat rom')+' · '+n+'/8 spillere'+(n<8?' · <span style="color:#a99fc0">'+(8-n)+' plass'+(8-n===1?'':'er')+' fylles med KI-figurer</span>':'');
   const box=$('#lbPlayers'); box.innerHTML=''; const cvs=[];
   L.players.forEach(p=>{ const c=CH[p.charId]||CH.vera; const d=document.createElement('div'); d.className='lbp'+(p.id===me?' me':''); d.style.setProperty('--c',c.coat);
    d.innerHTML='<canvas width="180" height="180"></canvas><img class="port" src="assets/char-'+c.id+'.jpg" alt=""><b>'+escH(p.name)+(p.id===me?' (deg)':'')+'</b><small>'+c.name+'</small>'+(p.id===L.host?'<span class="crown">VERT</span>':'');
    box.appendChild(d); cvs.push({cv:d.querySelector('canvas'),look:c,cfg:safeCfg(p.cfg),ph:Math.random()*6}); });
   for(let i=n;i<Math.min(8,Math.max(4,n+1));i++){ const d=document.createElement('div'); d.className='lbp bot'; d.innerHTML='<canvas width="180" height="180"></canvas><b>KI-figur</b><small>ledig plass</small>'; box.appendChild(d); }
   const cb=$('#lbCities'); cb.innerHTML=''; CITY_ORDER.forEach(k=>{ const b=document.createElement('button'); b.className='lbcity'+(L.city===k?' on':''); b.textContent=CITIES[k].name; b.disabled=!host; b.onclick=()=>{ SFX.tap(); send({t:'cfg',city:k}); }; cb.appendChild(b); });
+  const mb=$('#lbModes'); mb.innerHTML=''; ['classic','br','team'].forEach(k=>{ const b=document.createElement('button'); b.className='lbmode'+((L.mode||'classic')===k?' on':''); b.textContent={classic:'Muldvarp',br:'Battle Royale',team:'Lagkamp 4v4'}[k]; b.disabled=!host; b.onclick=()=>{ SFX.tap(); send({t:'cfg',mode:k}); }; mb.appendChild(b); });
+  renderLobbyChat();
   $('#lbPub').checked=!!L.pub; $('#lbPub').disabled=!host;
   const st=$('#lbStart'); st.hidden=!host; st.disabled=n<1; st.textContent=n>=2?'START KAMP ▶':'START MED KI ▶';
   $('#lbNote').textContent= note? note : host? (n<2?'Del koden eller lenken med venner. Du kan også teste alene med KI-figurer.':'Klar! Trykk Start kamp – tomme plasser fylles med KI.') : 'Venter på at verten starter kampen…';
@@ -122,6 +129,7 @@ const NET=(()=>{
   const draw=ts=>{ if($('#lobby').hidden) return; const t=(ts-t0)/1000; cvs.forEach(o=>{ const g=o.cv.getContext('2d'), W=o.cv.width, H=o.cv.height; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,W,H); const Z=W/118; g.setTransform(Z,0,0,Z,W/2+8*Z,H-16*Z); drawFigure(g,0,0,o.look,{face:1,phase:0,moving:false,mvAmt:0,outfit:o.cfg.outfit,hat:o.cfg.hat,acc:o.cfg.acc,t:t+o.ph}); if(o.cfg.pet!=='none') drawPet(g,o.cfg.pet,-34,4,{face:1,phase:t*2,moving:false,t:t+o.ph}); }); lbRaf=requestAnimationFrame(draw); };
   lbRaf=requestAnimationFrame(draw);
  }
+ function renderLobbyChat(){ const box=$('#lbChatLog'); if(!box) return; box.innerHTML=lobbyChat.length?lobbyChat.map(m=>'<div class="'+(m.from===me?'me':'')+'"><b>'+escH(m.name)+':</b>'+escH(m.text)+'</div>').join(''):'<div class="sys">Ingen meldinger ennå – si hei mens dere venter!</div>'; box.scrollTop=box.scrollHeight; }
  async function copyLink(){ const l=inviteLink(lobby.code); let ok=false; try{ await navigator.clipboard.writeText(l); ok=true; }catch(e){ try{ const r=document.createRange(); r.selectNode($('#lbLink')); getSelection().removeAllRanges(); getSelection().addRange(r); ok=document.execCommand('copy'); }catch(e2){} }
   $('#lbCopy').textContent=ok?'Kopiert! ✓':'Marker lenken under'; SFX.tap(); setTimeout(()=>$('#lbCopy').textContent='Kopier invitasjonslenke',1800); }
  function backToLobby(){ $('#end').hidden=true; if(isHost()) send({t:'lobby'}); if(lobby) showLobby(); else UI.toMenu(); }
@@ -132,19 +140,20 @@ const NET=(()=>{
   const humans=lobby.players.map(p=>({pid:p.id,name:p.name,charId:p.charId,cfg:safeCfg(p.cfg),me:p.id===me}));
   send({t:'start'});
   inMatch=true; cancelAnimationFrame(lbRaf);
+  if(lobby.mode==='br'||lobby.mode==='team'){ UI.startOnline(()=>ARENA.start({gm:lobby.mode,city:lobby.city,humans,net:{host:true},forceTeams:window.__bjForceTeams})); ARENA.sendStarts(); stopGameTimers(); snapI=setInterval(sendSnap,1000/15); updBadge(); return; }
   UI.startOnline(()=>startMatch({city:lobby.city,humans,net:{host:true},forceRoles:window.__bjForceRoles}));
   for(const c of S.chars){ if(!c.remote) continue; const partners=isSab(c)?S.chars.filter(o=>o!==c&&isSab(o)).map(o=>[o.id,o.role]):[];
    toChar(c,{k:'start',city:S.city,tt:S.tasksTotal,role:c.role,tasks:c.tasks,partners,kcd:c.kcd,acd:c.acd,me:c.id,
     chars:S.chars.map(o=>({id:o.id,nm:o.nm,cfg:o.cfg,pid:o.pid||null,x:r1(o.x),y:r1(o.y),f:o.face}))}); }
   stopGameTimers(); snapI=setInterval(sendSnap,1000/15); meI=setInterval(sendMe,250); updBadge();
  }
- function sendSnap(){ if(!S||!S.net||!S.net.host||S.phase==='end') return;
+ function sendSnap(){ if(!S||!S.net||!S.net.host||S.phase==='end') return; if(S.mode) return g(ARENA.snap());
   const s=S.sab; const d={k:'s',tm:r1(S.t),td:S.tasksDone,
    c:S.chars.map(c=>[c.id,r1(c.x),r1(c.y),c.face<0?-1:1,c.moving?1:0,c.alive?1:0,c.ghost?1:0,(c.disg&&S.t<c.disgUntil)?c.disg:0,c.protUntil>S.t?1:0,c.ejected?1:0]),
    b:S.bodies.filter(b=>!b.reported).map(b=>[b.id,b.look,r1(b.x),r1(b.y),b.room]),
    sab:s?{type:s.type,until:r1(s.until),panels:s.panels?s.panels.map(p=>p.done?1:0):null,links:s.links?s.links.map(l=>S.M.links.indexOf(l)):null}:null};
   g(d); }
- function sendMe(){ if(!S||!S.net||!S.net.host||S.phase==='end') return; for(const c of S.chars) if(c.remote) toChar(c,{k:'me',kcd:r1(c.kcd),acd:r1(c.acd),psc:r1(c.pScd==null?10:c.pScd),btn:c.btn==null?1:c.btn,al:c.alive?1:0}); }
+ function sendMe(){ if(!S||!S.net||!S.net.host||S.phase==='end'||S.mode) return; for(const c of S.chars) if(c.remote) toChar(c,{k:'me',kcd:r1(c.kcd),acd:r1(c.acd),psc:r1(c.pScd==null?10:c.pScd),btn:c.btn==null?1:c.btn,al:c.alive?1:0}); }
  function sendPos(c){ c.posSeq=(c.posSeq||0)+1; c.tx=c.x; c.ty=c.y; c.nb=[]; toChar(c,{k:'pos',x:r1(c.x),y:r1(c.y),seq:c.posSeq}); }
  function afterMeeting(){ if(!S.net.host) return; for(const c of S.chars) if(c.remote){ c.btn=c.btn==null?1:c.btn; sendPos(c); } }
  function remoteUpdate(c,dt){ c.pScd=Math.max(0,(c.pScd==null?10:c.pScd)-dt); if(c.tx==null) { c.moving=false; return; }
@@ -164,6 +173,7 @@ const NET=(()=>{
  function onHostMsg(from,d){
   if(!S||!S.net||!S.net.host||!inMatch) return; const c=byPid(from); if(!c||!c.remote) return;
   if(d.k==='in'){ if((d.seq|0)!==(c.posSeq|0)) return; if(typeof d.x!=='number'||typeof d.y!=='number') return; if(d.x<0||d.y<0||d.x>S.M.W||d.y>S.M.H) return; c.tx=d.x; c.ty=d.y; pushBuf(c,d.x,d.y); c.face=d.f<0?-1:1; c.dir={x:+d.dx||0,y:+d.dy||0}; c.tmv=!!d.mv; return; }
+  if(S.mode){ if(d.k==='a') ARENA.hostAction(c,d); return; }
   if(d.k!=='a') return;
   const a=d.a;
   if(a==='vote') return hostVote(c,d.v);
@@ -188,6 +198,9 @@ const NET=(()=>{
  let mySeq=0;
  function onClientMsg(d){
   if(d.k==='start') return clientStart(d);
+  if(d.k==='astart'){ if(inMatch) return; inMatch=true; note=''; cancelAnimationFrame(lbRaf); mySeq=0; ARENA.clientStart(d); updBadge(); return; }
+  if(d.k==='as'||d.k==='aend'){ if(S&&S.mode&&S.net&&!S.net.host) ARENA.onMsg(d); return; }
+  if(d.k==='gchat'){ if(S&&S.net&&!S.net.host&&!S.P.alive) showGhost(d.from,d.text); return; }
   if(!S||!S.net||S.net.host||!inMatch) return; const P=S.P;
   switch(d.k){
    case 's': applySnap(d); break;
@@ -269,11 +282,27 @@ const NET=(()=>{
 
  // ---------- MØTECHAT ----------
  function onChat(m){
+  if(m.ch==='lobby'){ lobbyChat.push(m); if(lobbyChat.length>40) lobbyChat.shift(); renderLobbyChat(); if(m.from!==me&&!$('#lobby').hidden) SFX.click(); return; }
   if(!S||!S.meeting||!inMatch&&!(S.phase==='meeting')) return; const c=byPid(m.from); if(!c) return;
   const text=m.acc&&byId(m.acc)?'Jeg mistenker '+NM(m.acc)+'!':m.text;
   UI.addChat({who:c.id,text:escH(text),target:m.acc||null}); const rows=document.querySelectorAll('#mtChat .chat'); const last=rows[rows.length-1]; if(last) last.classList.add('human');
   if(S.net&&S.net.host){ // KI-figurene lytter
    const lc=text.toLowerCase(); S.chars.forEach(o=>{ if(o===c||!o.alive) return; if(lc.includes(NM(o.id).toLowerCase())||lc.includes(o.d.name.toLowerCase())) S.chars.forEach(b=>{ if(!b.hum&&b.alive&&!isSab(b)&&b!==o) b.sus[o.id]=(b.sus[o.id]||0)+(m.acc?28:12); }); }); }
+ }
+ function onGChat(m){ if(!S||!S.net||!S.net.host||!inMatch||S.mode) return; const c=byPid(m.from); if(!c||c.alive) return; const d={k:'gchat',from:c.id,text:String(m.text).slice(0,140)};
+  for(const o of S.chars) if(o.remote&&!o.alive) toChar(o,d); if(!S.P.alive) showGhost(c.id,d.text); }
+ function showGhost(id,text){ if(!S||!S.meeting) return; UI.addChat({who:id,text:'<em class="gh">👻 Spøkelse</em> '+escH(text)}); const rows=document.querySelectorAll('#mtChat .chat'); const last=rows[rows.length-1]; if(last) last.classList.add('ghostmsg'); }
+ function meetingUi(m){
+  const P=S.P, q=$('#mtQuick'); clearInterval(quickI); q.innerHTML=''; q.hidden=!P.alive;
+  const form=$('#mtSay'), inp=$('#mtSayIn'); form.classList.toggle('ghost',!!S.net&&!P.alive);
+  if(S.net&&!P.alive){ inp.disabled=false; inp.placeholder='👻 Spøkelseschat – bare andre spøkelser ser dette'; }
+  if(!P.alive) return;
+  const rid=roomIdAt(P.x,P.y), myRoom=rid?RN(rid):'korridoren';
+  const say=text=>{ if(S.net) send({t:'chat',text}); else { UI.addChat({who:P.id,text:escH(text)}); } };
+  const items=[['Hvor?',()=>say('Hvor var dere da det skjedde?')],['Hvem?',()=>say('Hvem har sett noe mistenkelig?')],['Hopp over',()=>say('Jeg synes vi hopper over denne gangen.')],['Jeg var i '+myRoom,()=>say('Jeg var i '+myRoom+'.')],
+   ['Mistenker …',()=>{ if(!m.sel){ UI.hint('Velg et kort først – så trykk Mistenker','info'); return; } if(!m.accused){ if(S.net){ m.accused=m.sel; accuse(m.sel); } else { const line=playerAccuse(m.sel); if(line) UI.addChat(line); } } else say('Jeg mistenker '+NM(m.sel)+'!'); }]];
+  items.forEach(([lb,fn],i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=lb; b.dataset.q=i; b.onclick=()=>{ if(b.disabled||!S.meeting||m.tallied) return; SFX.tap(); fn(); q.querySelectorAll('button').forEach(x=>x.disabled=true); setTimeout(()=>q.querySelectorAll('button').forEach(x=>x.disabled=false),1100); }; q.appendChild(b); });
+  quickI=setInterval(()=>{ if(!S||!S.meeting||$('#meeting').hidden) return clearInterval(quickI); const b=q.querySelector('[data-q="4"]'); if(b) b.textContent=m.sel?'Mistenker '+NM(m.sel):'Mistenker …'; },250);
  }
  function accuse(id){ send({t:'chat',text:'Jeg mistenker '+NM(id)+'!',acc:id}); }
  function vote(t){ if(!S.net) return; if(S.net.host){ g({k:'voted',id:S.P.id}); } else act('vote',{v:t}); }
@@ -287,7 +316,7 @@ const NET=(()=>{
  // omdiriger hint/XP når verten kjører en handling for en fjernspiller
  const _hint=UI.hint; UI.hint=(t,k,key)=>{ if(redirect) return toChar(redirect,{k:'hint',text:t,kind:k}); return _hint(t,k,key); };
  const _pend=Profile.addPending.bind(Profile); Profile.addPending=(x,why)=>{ if(redirect) return toChar(redirect,{k:'pend',x,why}); return _pend(x,why); };
- Object.assign(api,{init,onMenu,join,leave,quick,createRoom,remoteUpdate,clientUpdate,clientUse,clientKill,clientAbility,clientSab,clientFinishMeeting,sendPos,toChar,afterMeeting,meetingStarted,gameEnded,hostMaybeTally,vote,accuse,onEndShown,SRV});
+ Object.assign(api,{meetingUi,g,pushBuf,interp,act,sendInput(){ const P=S.P; g({k:'in',x:r1(P.x),y:r1(P.y),f:P.face,dx:Math.round(P.dir.x*100)/100,dy:Math.round(P.dir.y*100)/100,mv:P.moving?1:0,seq:mySeq}); },matchOver(){ stopGameTimers(); inMatch=false; },init,onMenu,join,leave,quick,createRoom,remoteUpdate,clientUpdate,clientUse,clientKill,clientAbility,clientSab,clientFinishMeeting,sendPos,toChar,afterMeeting,meetingStarted,gameEnded,hostMaybeTally,vote,accuse,onEndShown,SRV});
  Object.defineProperties(api,{me:{get:()=>me},lobby:{get:()=>lobby},inMatch:{get:()=>inMatch},ws:{get:()=>ws}});
  return api;
 })();

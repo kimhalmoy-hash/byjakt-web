@@ -16,9 +16,10 @@ function initEngine(){
  window.addEventListener('keydown',e=>{ keys[e.code]=true; if(S&&S.phase==='play'&&!UI.modalOpen()) handleKey(e.code); if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&S&&S.phase==='play') e.preventDefault(); });
  window.addEventListener('keyup',e=>{ keys[e.code]=false; });
  requestAnimationFrame(loop);
- setInterval(()=>{ if(S&&S.net&&S.net.host&&S.phase==='play'&&performance.now()-lastLoopAt>250) update(0.05); },50);
+ setInterval(()=>{ if(S&&S.net&&S.net.host&&S.phase==='play'&&performance.now()-lastLoopAt>250) (S.mode?ARENA.update:update)(0.05); },50);
 }
 function handleKey(code){
+ if(S.mode){ if(['KeyE','Space','Enter','KeyF','KeyQ'].includes(code)) ARENA.atk(); return; }
  if(code==='KeyE'||code==='Space'||code==='Enter') playerUse();
  else if(code==='KeyR'){ if(S.ui.primary&&S.ui.primary.kind==='report') playerUse(); }
  else if(code==='KeyF') playerKill();
@@ -82,7 +83,8 @@ const RN=id=>S.M.R[id]?S.M.R[id].name:'korridoren';
 // ---------- OPPDATERING ----------
 function loop(ts){
  const dt=Math.min(0.05,(ts-(lastT||ts))/1000); lastT=ts;
- if(S){ lastLoopAt=performance.now(); const n=window.__speed||1; const cl=S.net&&!S.net.host; for(let i=0;i<n;i++) if(S.phase==='play') (cl?NET.clientUpdate(dt):update(dt)); render(dt); UI.frame(dt); }
+ if(S&&S.mode){ lastLoopAt=performance.now(); ARENA.loop(dt); UI.frame(dt); }
+ else if(S){ lastLoopAt=performance.now(); const n=window.__speed||1; const cl=S.net&&!S.net.host; for(let i=0;i<n;i++) if(S.phase==='play') (cl?NET.clientUpdate(dt):update(dt)); render(dt); UI.frame(dt); }
  requestAnimationFrame(loop);
 }
 function update(dt){

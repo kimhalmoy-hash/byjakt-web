@@ -227,7 +227,7 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .lbp.me{border-color:#ffe066}.lbp .crown{position:absolute;top:6px;right:8px;font-size:12px;font-weight:900;color:#2a1606;background:#ffcf6b;border-radius:8px;padding:1px 6px}
 .lbp.bot{opacity:.45;border-style:dashed}.lbp.bot b{color:#a99fc0}
 .lbhost{margin-top:12px}.lbcities{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.lbcity{background:#1d1a2a;border:2px solid #2e2a44;border-radius:10px;padding:6px 12px;color:#ddd;font-weight:800}.lbcity.on{border-color:#ffcf6b;color:#fff}.lbcity:disabled{opacity:.7}
+.lbcity,.lbmode{background:#1d1a2a;border:2px solid #2e2a44;border-radius:10px;padding:6px 12px;color:#ddd;font-weight:800}.lbcity.on,.lbmode.on{border-color:#ffcf6b;color:#fff}.lbcity:disabled,.lbmode:disabled{opacity:.7}
 .lbbtns{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:12px}
 #lbLeave{background:#2a2440;border-radius:12px;padding:12px 18px;font-weight:800;color:#ddd}
 #lbStart:disabled{filter:grayscale(1);opacity:.6}
@@ -237,3 +237,30 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .chat.human>div{border:1px solid rgba(122,92,255,.7)}
 .netbadge{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:12;font-size:11px;color:#cfc6e6;background:rgba(0,0,0,.35);padding:2px 10px;border-radius:10px;pointer-events:none}
 @media(max-width:600px){.lbplayers{grid-template-columns:repeat(2,1fr)}.lbcode{font-size:32px}.mode b{font-size:15px}}
+
+/* ---------- v4: spillmoduser, arena-HUD, utvidet chat ---------- */
+.gmodes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.gmode{background:#1a1728;border:2px solid #2e2a44;border-radius:14px;padding:9px 6px;color:#cfc6e6;display:flex;flex-direction:column;align-items:center;text-align:center}
+.gmode b{font-size:15px}.gmode small{font-size:11px;color:#a99fc0;line-height:1.2;margin-top:2px}.gmode.on{border-color:#7a5cff;background:linear-gradient(135deg,#2a2148,#1d1a2e);color:#fff;box-shadow:0 0 18px rgba(122,92,255,.25)}
+#hud.arena .tasklist,#hud.arena .taskbar,#hud.arena #btnUse,#hud.arena #btnKill,#hud.arena #btnSab,#hud.arena #btnAbility{display:none!important}
+.arenahud{position:absolute;inset:0;pointer-events:none;z-index:6}
+.ahtop{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(8,6,18,.42);border:1px solid rgba(255,255,255,.12);padding:4px 12px;border-radius:12px;font-size:13px;color:#eee;white-space:nowrap;backdrop-filter:blur(3px)}
+.ahtop .sep{opacity:.45}.ahtop .warn{color:#ff7ad8;font-weight:800}.ahtop b{color:#fff}
+.ahtop .tb{color:#7fb4ff;font-weight:800}.ahtop .tr{color:#ff8a8a;font-weight:800}.ahtop .tb b,.ahtop .tr b{font-size:17px}.ahtop .tt{font-weight:800;color:#ffcf6b;min-width:38px;text-align:center}
+.ahtop .zch{display:flex;gap:3px;margin-left:4px}.ahtop .zch i{font-style:normal;font-weight:900;font-size:11px;width:18px;height:18px;border-radius:5px;display:grid;place-items:center;color:#fff}
+.ahhp{position:absolute;top:58px;left:10px;display:flex;align-items:center;gap:6px;font-size:12px;color:#ddd;background:rgba(8,6,18,.38);padding:4px 8px;border-radius:10px}
+.ahbar{position:relative;width:130px;height:9px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden}.ahbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#3ad070,#8dff9a);transition:width .15s}.ahbar b{position:absolute;left:0;top:0;height:3px;background:#4ab8ff}
+.ahfx{display:flex;gap:3px}.ahfx i{font-style:normal;font-size:9px;font-weight:900;color:#1a1020;padding:1px 5px;border-radius:5px}
+.ahfeed{position:absolute;top:66px;right:10px;display:flex;flex-direction:column;gap:3px;align-items:flex-end;margin-top:96px}.ahfeed div{font-size:12px;background:rgba(8,6,18,.45);border-left:3px solid;padding:2px 8px;border-radius:6px;color:#eee}
+.act.atk{background:radial-gradient(circle at 50% 35%,rgba(255,120,90,.55),rgba(150,30,40,.55));border:2px solid rgba(255,140,110,.6);width:96px;height:96px;opacity:.75}.act.atk.ready{opacity:1;box-shadow:0 0 22px rgba(255,90,70,.6)}
+.mtquick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.mtquick button{background:rgba(122,92,255,.22);border:1px solid rgba(122,92,255,.6);color:#fff;font-weight:800;font-size:13px;padding:7px 11px;border-radius:999px}.mtquick button:active{transform:scale(.96)}.mtquick button:disabled{opacity:.45}
+.mtsay.ghost input{border-color:rgba(160,200,255,.6);background:rgba(60,90,140,.25)}.mtsay.ghost button{background:linear-gradient(180deg,#7fa8d8,#4a6a9a)}
+.chat.ghostmsg>div{background:rgba(120,160,230,.16)!important;border:1px dashed rgba(170,200,255,.7);color:#d8e6ff;font-style:italic}.chat.ghostmsg img{filter:grayscale(1) opacity(.6)}
+.lbmid{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-top:12px}.lbmid .lbhost{margin-top:0}
+.lbchat{background:rgba(0,0,0,.25);border:1px solid #2e2a44;border-radius:14px;padding:8px}.lbchatlog{height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:13px;padding:2px}
+.lbchatlog div b{color:#ffcf6b;margin-right:4px}.lbchatlog .me b{color:#7fdcff}.lbchatlog .sys{color:#a99fc0;font-style:italic}
+.lbchatform{display:flex;gap:6px;margin-top:6px}.lbchatform input{flex:1;min-width:0;background:rgba(0,0,0,.4);border:1px solid #3a3456;border-radius:10px;color:#fff;font-size:14px;padding:8px;outline:none}.lbchatform button{background:linear-gradient(180deg,#7a5cff,#5a3ee0);color:#fff;font-weight:900;border-radius:10px;padding:0 14px}
+@media(max-width:600px){.gmode b{font-size:13px}.gmode small{display:none}.lbmid{grid-template-columns:1fr}.ahtop{font-size:11px;top:26px}.ahhp{top:62px}.act.atk{width:84px;height:84px}}
+#hud.arena .toastcol{margin-top:34px}
+@media(max-width:600px){#hud.arena .toastcol{margin-top:52px}}
+.chat .gh{color:#9fc4ff;font-size:11px;font-style:normal;font-weight:800;margin-right:5px}
