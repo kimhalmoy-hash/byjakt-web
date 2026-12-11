@@ -154,3 +154,6 @@ button{font-family:inherit;cursor:pointer;border:0;color:inherit}
 .wcard{max-height:92vh;overflow-y:auto}.wcard canvas{display:block;margin:6px auto;width:160px;height:160px;background:radial-gradient(circle,#2e2a44,#15131f);border-radius:50%}.wcoins{font-size:13px;color:#ffd97a;margin-top:2px}.wcard h4{margin:10px 0 6px;color:#ffcf6b;font-size:13px;letter-spacing:.1em}
 .wacc,.wtit{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.wit{padding:8px 4px;border-radius:10px;background:#2a2640;border:2px solid #3e3858}.wit b{display:block;font-size:12px}.wit small{font-size:10px;color:#a99fc0}.wit.on{border-color:#ffcf6b}.wit.locked{opacity:.5}
 #pause .mcard{text-align:center}#pause button{margin:8px auto 0;display:block}#btnQuit{padding:12px 20px;border-radius:12px;background:#2e2a44;font-weight:800}
+@media(min-width:900px){.mtgrid{grid-template-columns:repeat(8,1fr)}.mtchat{max-height:40vh}}
+@media(min-width:900px) and (max-height:820px){.mcard2 small{display:none}}
+.mcard2 .votes img.vchip{width:22px;height:22px;aspect-ratio:1;border:2px solid #fff;border-radius:50%;margin:0}
