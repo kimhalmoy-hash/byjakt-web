@@ -1,4 +1,4 @@
-// Byjakt – grensesnitt, minispill, krisemøte, belønninger
+// Shadow Cities – grensesnitt, minispill, krisemøte, belønninger
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const cleanName=v=>String(v||'').normalize('NFC').replace(/[^\p{L}\p{N} _.\-!?]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);
@@ -270,7 +270,7 @@ const UI=(()=>{
     const lt=Profile.lockText(it); wMsg(it.price? 'Mangler '+(it.price-p.coins)+' mynter'+(lt?' – eller lås opp: '+lt:'') : 'Låses opp: '+lt); };
    grid.appendChild(card); });
  }
- function startPreview(){ cancelAnimationFrame(wRaf); const cv=$('#wPrev'), g=cv.getContext('2d'); const pv={x:0,y:0,face:1,petS:null}; let ph=0, mvA=0, fsm=1, t0=performance.now(), last=t0;
+ function startPreview(){ cancelAnimationFrame(wRaf); const cv=$('#wPrev'); hiDPI(cv); const g=cv.getContext('2d'); const pv={x:0,y:0,face:1,petS:null}; let ph=0, mvA=0, fsm=1, t0=performance.now(), last=t0;
   const step=ts=>{ if($('#wardrobe').hidden) return; const dt=Math.min(0.05,(ts-last)/1000); last=ts; const t=(ts-t0)/1000, cyc=t%9; let walking=false;
    if(cyc<3){ walking=true; pv.face=1; } else if(cyc>=4.5&&cyc<7.5){ walking=true; pv.face=-1; }
    if(walking){ pv.x+=pv.face*dt*11; ph+=dt*11; } pv.x=clamp(pv.x,-13,13); mvA+=((walking?1:0)-mvA)*Math.min(1,dt*10); fsm+=(pv.face-fsm)*Math.min(1,dt*14);

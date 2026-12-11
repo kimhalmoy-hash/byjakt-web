@@ -1,4 +1,4 @@
-# Byjakt: Muldvarpen – testversjon
+# Shadow Cities – testversjon
 
 Sosialt bløffespill i fire storbyer. Testlenke: https://kimhalmoy-hash.github.io/byjakt-web/
 

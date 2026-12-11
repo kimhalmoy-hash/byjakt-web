@@ -1,4 +1,4 @@
-// Byjakt – arenamoduser: Battle Royale og Lagkamp 4v4 (solo mot KI og online)
+// Shadow Cities – arenamoduser: Battle Royale og Lagkamp 4v4 (solo mot KI og online)
 'use strict';
 const ARENA=(()=>{
  const HPMAX=100, ATK_R=105, ATK_CD=0.85, DMG=22, PICK_R=38, SPD=245, TEAM_TARGET=100, TEAM_TIME=150, RESPAWN=4;
@@ -229,7 +229,7 @@ const ARENA=(()=>{
    g.save(); g.strokeStyle=tc; g.lineWidth=c.isP?4:3; g.globalAlpha=0.9; g.beginPath(); g.ellipse(c.x,c.y+2,26,9,0,0,7); g.stroke(); g.restore();
    if(c.powerUntil>t){ g.save(); g.strokeStyle='rgba(255,90,216,'+(0.45+0.3*Math.sin(t*10))+')'; g.lineWidth=3; g.beginPath(); g.arc(c.x,c.y-28,40,0,7); g.stroke(); g.restore(); }
    if(c.speedUntil>t&&c.moving){ g.save(); g.strokeStyle='rgba(255,210,63,0.7)'; g.lineWidth=2.5; for(let k=0;k<3;k++){ const yy=c.y-14-k*14; g.beginPath(); g.moveTo(c.x-c.fs*22,yy); g.lineTo(c.x-c.fs*44,yy); g.stroke(); } g.restore(); }
-   drawFigure(g,c.x,c.y,CH[c.id],{face:c.fs,phase:c.phase,moving:c.moving,mvAmt:c.mvA,alpha:c.spawnProt>t?0.6:1,outfit:c.cfg.outfit,hat:c.cfg.hat,acc:c.cfg.acc});
+   drawFigure(g,c.x,c.y,CH[c.id],{me:c===S.P,face:c.fs,phase:c.phase,moving:c.moving,mvAmt:c.mvA,alpha:c.spawnProt>t?0.6:1,outfit:c.cfg.outfit,hat:c.cfg.hat,acc:c.cfg.acc});
    if(c.flash>0){ g.save(); g.globalAlpha=c.flash*3; g.fillStyle='rgba(255,40,40,0.45)'; g.beginPath(); g.ellipse(c.x,c.y-32,24,40,0,0,7); g.fill(); g.restore(); }
    if(c.shield>0||c.spawnProt>t){ g.save(); g.strokeStyle='rgba(74,184,255,0.85)'; g.fillStyle='rgba(74,184,255,0.12)'; g.lineWidth=2.5; g.beginPath(); g.arc(c.x,c.y-28,38,0,7); g.fill(); g.stroke(); g.restore(); }
    const nm=NM(c.id); g.font='700 13px "Trebuchet MS",sans-serif'; g.textAlign='center'; const tw=Math.max(40,g.measureText(nm).width+12);

@@ -1,4 +1,4 @@
-// Byjakt – online flerspiller (Cloudflare Durable Objects + WebSockets), vertsstyrt simulering
+// Shadow Cities – online flerspiller (Cloudflare Durable Objects + WebSockets), vertsstyrt simulering
 'use strict';
 const NET=(()=>{
  const QS=new URLSearchParams(location.search);
@@ -117,7 +117,7 @@ const NET=(()=>{
   const box=$('#lbPlayers'); box.innerHTML=''; const cvs=[];
   L.players.forEach(p=>{ const c=CH[p.charId]||CH.vera; const d=document.createElement('div'); d.className='lbp'+(p.id===me?' me':''); d.style.setProperty('--c',c.coat);
    d.innerHTML='<canvas width="180" height="180"></canvas><img class="port" src="assets/char-'+c.id+'.jpg" alt=""><b>'+escH(p.name)+(p.id===me?' (deg)':'')+'</b><small>'+c.name+'</small>'+(p.id===L.host?'<span class="crown">VERT</span>':'');
-   box.appendChild(d); cvs.push({cv:d.querySelector('canvas'),look:c,cfg:safeCfg(p.cfg),ph:Math.random()*6}); });
+   box.appendChild(d); hiDPI(d.querySelector('canvas')); cvs.push({cv:d.querySelector('canvas'),look:c,cfg:safeCfg(p.cfg),ph:Math.random()*6}); });
   for(let i=n;i<Math.min(8,Math.max(4,n+1));i++){ const d=document.createElement('div'); d.className='lbp bot'; d.innerHTML='<canvas width="180" height="180"></canvas><b>KI-figur</b><small>ledig plass</small>'; box.appendChild(d); }
   const cb=$('#lbCities'); cb.innerHTML=''; CITY_ORDER.forEach(k=>{ const b=document.createElement('button'); b.className='lbcity'+(L.city===k?' on':''); b.textContent=CITIES[k].name; b.disabled=!host; b.onclick=()=>{ SFX.tap(); send({t:'cfg',city:k}); }; cb.appendChild(b); });
   const mb=$('#lbModes'); mb.innerHTML=''; ['classic','br','team'].forEach(k=>{ const b=document.createElement('button'); b.className='lbmode'+((L.mode||'classic')===k?' on':''); b.textContent={classic:'Muldvarp',br:'Battle Royale',team:'Lagkamp 4v4'}[k]; b.disabled=!host; b.onclick=()=>{ SFX.tap(); send({t:'cfg',mode:k}); }; mb.appendChild(b); });

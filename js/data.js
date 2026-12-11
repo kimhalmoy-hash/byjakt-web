@@ -1,4 +1,4 @@
-// Byjakt – data: figurer, roller, byer
+// Shadow Cities – data: figurer, roller, byer
 'use strict';
 const CHARS = [
  {id:'vera',  name:'Vera',  coat:'#c8323c', hair:'#16141a', skin:'#f1d2bd', colorName:'rød',      pers:'kald'},
@@ -124,14 +124,14 @@ const CITIES = {
   links:[['lobby','heli'],['lobby','market'],['lobby','arcade'],['lobby','ramen'],['server','heli'],['heli','shin'],['server','market'],['shin','arcade'],['market','metro'],['metro','ramen'],['ramen','power'],['arcade','power']],
   button:['lobby',0.5,0.5],
   props:{
-   lobby:[['neon',0.2,0.12,'#ff3fa4'],['neon',0.8,0.12,'#2ef2ff'],['plant',0.08,0.85],['plant',0.92,0.85],['sofa',0.25,0.75]],
+   lobby:[['neon',0.2,0.12,'#ff3fa4'],['neon',0.8,0.12,'#2ef2ff'],['plant',0.08,0.85],['plant',0.92,0.85],['sofa',0.25,0.75],['glasstable',0.62,0.8],['bonsai',0.5,0.16],['vending',0.05,0.4,'#ff3fa4']],
    heli:[['helipad',0.5,0.52],['lamp',0.06,0.12],['lamp',0.94,0.12],['crate',0.1,0.85]],
-   server:[['server',0.15,0.3],['server',0.3,0.3],['server',0.45,0.3],['server',0.15,0.75],['server',0.3,0.75],['screen',0.8,0.2,'#2ef2ff']],
+   server:[['server',0.15,0.3],['server',0.3,0.3],['server',0.45,0.3],['server',0.15,0.75],['server',0.3,0.75],['screen',0.8,0.2,'#2ef2ff'],['console',0.55,0.82,'#2ef2ff']],
    shin:[['train',0.5,0.25],['desk',0.3,0.7],['screen',0.75,0.7,'#2ef2ff']],
-   market:[['stall',0.2,0.3,'#ff6a3d'],['stall',0.5,0.3,'#ffd23f'],['stall',0.8,0.3,'#ff3fa4'],['lantern',0.35,0.75],['lantern',0.65,0.75]],
-   arcade:[['arcade',0.15,0.25,'#ff3fa4'],['arcade',0.35,0.25,'#2ef2ff'],['arcade',0.55,0.25,'#9b6bff'],['arcade',0.75,0.25,'#ffd23f'],['sofa',0.5,0.78]],
-   metro:[['rails',0.5,0.15],['bench',0.25,0.7],['bench',0.6,0.7],['neon',0.88,0.6,'#2ef2ff']],
-   ramen:[['counter',0.5,0.3],['lantern',0.2,0.75],['lantern',0.8,0.75]],
+   market:[['stall',0.2,0.3,'#ff6a3d'],['stall',0.5,0.3,'#ffd23f'],['stall',0.8,0.3,'#ff3fa4'],['lantern',0.35,0.75],['lantern',0.65,0.75],['vending',0.95,0.62,'#ffd23f']],
+   arcade:[['arcade',0.15,0.25,'#ff3fa4'],['arcade',0.35,0.25,'#2ef2ff'],['arcade',0.55,0.25,'#9b6bff'],['arcade',0.75,0.25,'#ffd23f'],['sofa',0.5,0.78],['vending',0.93,0.3,'#2ef2ff']],
+   metro:[['rails',0.5,0.15],['bench',0.25,0.7],['bench',0.6,0.7],['neon',0.88,0.6,'#2ef2ff'],['vending',0.42,0.82,'#ff3fa4']],
+   ramen:[['counter',0.5,0.3,'coffee'],['lantern',0.2,0.75],['lantern',0.8,0.75],['neon',0.5,0.08,'#ffb347']],
    power:[['generator',0.25,0.45],['generator',0.55,0.45],['screen',0.85,0.3,'#ffd23f']],
   },
   tasks:[
@@ -164,15 +164,15 @@ const CITIES = {
   links:[['ren','sculpt'],['sculpt','impr'],['impr','vault'],['sculpt','grand'],['grand','cafe'],['grand','terrace'],['vault','terrace'],['cafe','cata'],['cata','crypt'],['crypt','resto'],['grand','crypt'],['terrace','resto'],['ren','cafe']],
   button:['grand',0.5,0.5],
   props:{
-   ren:[['painting',0.2,0.08,'#8a3a2a'],['painting',0.5,0.08,'#2a5a8a'],['painting',0.8,0.08,'#6a8a2a'],['bench',0.5,0.6]],
-   sculpt:[['statue',0.2,0.45],['statue',0.5,0.35],['statue',0.8,0.45],['plant',0.06,0.85]],
-   impr:[['painting',0.2,0.08,'#5a8ad0'],['painting',0.5,0.08,'#d0a03a'],['painting',0.8,0.08,'#d05a8a'],['bench',0.5,0.62]],
+   ren:[['rug',0.5,0.6,'#6a1a22'],['painting',0.2,0.08,'#8a3a2a'],['painting',0.5,0.08,'#2a5a8a'],['painting',0.8,0.08,'#6a8a2a'],['bench',0.5,0.6]],
+   sculpt:[['statue',0.2,0.45],['statue',0.5,0.35],['stanchion',0.5,0.35],['statue',0.8,0.45],['plant',0.06,0.85],['pillar',0.04,0.18],['pillar',0.96,0.18]],
+   impr:[['rug',0.5,0.62,'#1e3a6a'],['painting',0.2,0.08,'#5a8ad0'],['painting',0.5,0.08,'#d0a03a'],['painting',0.8,0.08,'#d05a8a'],['bench',0.5,0.62]],
    vault:[['vaultdoor',0.5,0.2],['crate',0.15,0.75],['crate',0.85,0.75],['laser',0.5,0.55]],
-   grand:[['chandelier',0.3,0.4],['chandelier',0.7,0.4],['statue',0.08,0.2],['statue',0.92,0.2],['painting',0.5,0.07,'#b0702a']],
-   cafe:[['table',0.25,0.35],['table',0.65,0.35],['table',0.45,0.72],['counter',0.85,0.15]],
-   terrace:[['water',0.5,0.92],['lamp',0.12,0.2],['lamp',0.88,0.2],['bench',0.5,0.4]],
-   cata:[['bones',0.2,0.25],['bones',0.75,0.25],['candles',0.5,0.7],['candles',0.1,0.75]],
-   crypt:[['bones',0.5,0.18],['candles',0.2,0.6],['candles',0.8,0.6]],
+   grand:[['rug',0.5,0.55,'#7a1c26'],['chandelier',0.3,0.4],['chandelier',0.7,0.4],['statue',0.08,0.2],['statue',0.92,0.2],['painting',0.5,0.07,'#b0702a'],['pillar',0.03,0.62],['pillar',0.97,0.62]],
+   cafe:[['bistro',0.25,0.35],['bistro',0.6,0.35],['bistro',0.42,0.72],['coffeebar',0.72,0.12],['wlantern',0.06,0.08],['plant',0.94,0.85]],
+   terrace:[['water',0.5,0.92],['streetlamp',0.12,0.2],['streetlamp',0.88,0.2],['bench',0.5,0.4],['bistro',0.3,0.7]],
+   cata:[['bones',0.2,0.25],['bones',0.75,0.25],['candles',0.5,0.7],['candles',0.1,0.75],['pillar',0.35,0.45,'stone'],['pillar',0.65,0.45,'stone'],['wlantern',0.5,0.08]],
+   crypt:[['bones',0.5,0.18],['candles',0.2,0.6],['candles',0.8,0.6],['pillar',0.08,0.3,'stone'],['pillar',0.92,0.3,'stone'],['wlantern',0.3,0.08],['wlantern',0.7,0.08]],
    resto:[['easel',0.2,0.35],['easel',0.4,0.35],['desk',0.75,0.4],['crate',0.85,0.8]],
   },
   tasks:[
@@ -203,14 +203,14 @@ const CITIES = {
   links:[['pent','board'],['pent','roof'],['pent','trade'],['trade','gen'],['trade','sec'],['trade','lobby'],['lobby','sub'],['gen','sub'],['sec','sub'],['board','gen'],['roof','sec']],
   button:['lobby',0.5,0.45],
   props:{
-   pent:[['sofa',0.3,0.4],['piano',0.75,0.4],['plant',0.06,0.15],['plant',0.94,0.15]],
+   pent:[['rug',0.3,0.45,'#3a2a4a'],['leathersofa',0.3,0.4],['piano',0.75,0.4],['plant',0.06,0.15],['plant',0.94,0.15],['glasstable',0.3,0.68]],
    board:[['bigtable',0.5,0.5],['screen',0.5,0.08,'#3ec7c7']],
    roof:[['water',0.75,0.75],['plant',0.15,0.2],['lamp',0.9,0.15],['bench',0.35,0.7]],
    trade:[['ticker',0.5,0.05],['desk',0.15,0.45],['desk',0.3,0.45],['desk',0.7,0.45],['desk',0.85,0.45],['desk',0.22,0.78],['desk',0.78,0.78]],
    gen:[['generator',0.3,0.35],['generator',0.7,0.35],['barrel',0.2,0.8]],
-   sec:[['screen',0.2,0.15,'#3ec7c7'],['screen',0.5,0.15,'#3ec7c7'],['screen',0.8,0.15,'#3ec7c7'],['desk',0.5,0.55]],
-   lobby:[['chandelier',0.5,0.4],['counter',0.5,0.12],['plant',0.06,0.85],['plant',0.94,0.85],['statue',0.15,0.3]],
-   sub:[['rails',0.5,0.12],['train',0.25,0.12],['bench',0.45,0.7],['bench',0.6,0.7],['bench',0.75,0.7],['taxi',0.92,0.7]],
+   sec:[['screen',0.2,0.15,'#3ec7c7'],['screen',0.5,0.15,'#3ec7c7'],['screen',0.8,0.15,'#3ec7c7'],['camconsole',0.5,0.55]],
+   lobby:[['brassdeco',0.5,0.45],['chandelier',0.5,0.4],['counter',0.5,0.12],['plant',0.06,0.85],['plant',0.94,0.85],['statue',0.15,0.3],['leathersofa',0.22,0.8]],
+   sub:[['rails',0.5,0.12],['train',0.25,0.12],['bench',0.45,0.7],['bench',0.6,0.7],['bench',0.75,0.7],['taxi',0.92,0.7],['subwayrail',0.04,0.62]],
   },
   tasks:[
    ['pent',0.5,0.75,'cipher','Finn safekoden'],['board',0.12,0.8,'seq','Signer kontraktene'],
@@ -241,13 +241,13 @@ const CITIES = {
   button:['ware',0.5,0.5],
   props:{
    clock:[['clockface',0.5,0.3],['gears',0.2,0.75],['gears',0.8,0.75]],
-   pub:[['counter',0.5,0.12],['table',0.25,0.6],['table',0.6,0.65],['barrel',0.9,0.8]],
+   pub:[['counter',0.5,0.12],['table',0.25,0.6],['table',0.6,0.65],['barrel',0.9,0.8],['wlantern',0.06,0.1],['wlantern',0.94,0.1]],
    office:[['desk',0.4,0.4],['cabinet',0.85,0.15],['lamp',0.1,0.15]],
-   ware:[['crate',0.15,0.2],['crate',0.22,0.3],['crate',0.85,0.25],['barrel',0.8,0.8],['barrel',0.88,0.78],['crate',0.2,0.8]],
+   ware:[['crate',0.15,0.2],['crate',0.22,0.3],['crate',0.85,0.25],['barrel',0.8,0.8],['barrel',0.88,0.78],['crate',0.2,0.8],['ropecoil',0.62,0.22],['puddle',0.4,0.7],['wlantern',0.5,0.06]],
    tube:[['rails',0.5,0.1],['bench',0.3,0.65],['bench',0.7,0.65],['roundel',0.9,0.5]],
    customs:[['desk',0.5,0.35],['crate',0.2,0.8],['crate',0.8,0.8]],
-   pier:[['water',0.5,1.0],['lamp',0.15,0.2],['lamp',0.45,0.2],['lamp',0.75,0.2],['boat',0.3,0.85],['barrel',0.9,0.3]],
-   crane:[['crane',0.6,0.4],['crate',0.15,0.3],['crate',0.2,0.75],['water',0.5,1.0]],
+   pier:[['water',0.5,1.0],['streetlamp',0.15,0.2],['streetlamp',0.45,0.2],['streetlamp',0.75,0.2],['boat',0.3,0.85],['barrel',0.9,0.3],['bollard',0.6,0.86],['bollard',0.9,0.86],['bollard',0.08,0.86],['ropecoil',0.66,0.55],['puddle',0.3,0.5]],
+   crane:[['crane',0.6,0.4],['crate',0.15,0.3],['crate',0.2,0.75],['water',0.5,1.0],['bollard',0.35,0.88],['bollard',0.9,0.88],['ropecoil',0.4,0.6],['streetlamp',0.95,0.15],['puddle',0.75,0.72]],
   },
   tasks:[
    ['clock',0.5,0.85,'timing','Still Storuret'],['clock',0.12,0.25,'wires','Koble klokkeverket'],
