@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="no"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Byjakt: Muldvarpen – testversjon</title>
+<meta name="theme-color" content="#0b0a14"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="game"></canvas>
+<div id="loading" class="screen loading"><div class="spin"></div><div>Laster byen…</div></div>
+
+<div id="menu" class="screen menu" hidden>
+ <div class="hero"><img src="assets/cover.jpg" alt="" class="herobg">
+  <div class="herofade"></div>
+  <div class="logo">BYJAKT<span>MULDVARPEN</span></div>
+  <div class="tagline">Én av dere lyver. Finn muldvarpen før byen faller.</div>
+  <button id="playNow" class="big pulse">SPILL NÅ ▶</button>
+  <div class="quickinfo" id="quickinfo"></div>
+ </div>
+ <div class="panel">
+  <div class="profile">
+   <div class="rankbadge"><b id="pLevel"></b><small id="pRank"></small></div>
+   <div class="pmid"><div id="pTitle" class="ptitle"></div><div class="xpbar"><i id="pXpFill"></i></div><small id="pXpTxt"></small></div>
+   <div class="coins"><span class="coin"></span><b id="pCoins"></b></div>
+   <button id="btnWardrobe" class="small">Garderobe</button>
+  </div>
+  <div id="daily" class="daily"></div>
+  <h3>1 · Velg by</h3><div id="cities" class="cities"></div>
+  <h3>2 · Velg side</h3>
+  <div class="sides"><button class="side" data-side="agent"><b>Agent</b><small>Lagspiller · løs oppdrag, avslør muldvarpen</small></button><button class="side sabside" data-side="sab"><b>Muldvarp</b><small>Sabotør · slå ut, saboter, lyv</small></button></div>
+  <h3>3 · Velg rolle</h3><div id="roles" class="roles"></div><p id="roleDesc" class="roledesc"></p>
+  <h3>4 · Velg figur</h3><div id="chars" class="chars"></div>
+  <button id="playNow2" class="big">START RUNDEN ▶</button>
+  <p class="testnote">Testversjon · alle byer og roller er åpne · ingen reklame · fremgang lagres bare på denne enheten.<br>Tastatur: WASD/piler gå · E/mellomrom bruk · F slå ut · Q evne · X sabotasje</p>
+ </div>
+</div>
+
+<div id="hud" hidden>
+ <div class="topbar">
+  <div class="rolecard"><img id="hudPortrait" alt=""><div><b id="hudRole"></b><span id="hudObj"></span></div></div>
+  <div class="taskbar"><div class="tlbl">BYOPPDRAG <span id="taskPct"></span></div><div class="bar"><i id="taskFill"></i></div></div>
+  <div class="topright"><canvas id="minimap"></canvas><div class="tbtns"><button id="btnMute" class="ibtn"></button><button id="btnMenu" class="ibtn"></button></div></div>
+ </div>
+ <div id="sabBanner" class="sabbanner" hidden></div>
+ <div id="hint" class="hint"></div>
+ <div id="tasklist" class="tasklist"></div>
+ <div id="ghostTag" class="ghosttag" hidden>SPØKELSE · fullfør oppdragene dine</div>
+ <div id="joyzone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+ <div class="actions">
+  <button id="btnSab" class="act sab"><span class="ic"></span><span class="lb"></span><span class="cd"></span></button>
+  <button id="btnAbility" class="act abil"><span class="ic"></span><span class="lb"></span><span class="cd"></span></button>
+  <button id="btnKill" class="act kill"><span class="ic"></span><span class="lb"></span><span class="cd"></span></button>
+  <button id="btnUse" class="act use"><span class="ic"></span><span class="lb">BRUK</span></button>
+ </div>
+ <div id="sabMenu" class="sabmenu" hidden></div>
+ <div id="intro" class="intro" hidden></div>
+ <div id="downed" class="downed" hidden></div>
+</div>
+<div id="flash" class="flash"></div>
+
+<div id="modal" class="modal" hidden><div class="mcard"><button id="mClose" class="mclose">✕</button><div id="mTitle" class="mtitle"></div><div id="mSub" class="msub"></div><div id="mBody" class="mbody"></div></div></div>
+
+<div id="meeting" class="meeting" hidden>
+ <div class="mtwrap">
+  <div id="mtHead" class="mthead"></div><div id="mtTimer" class="mttimer"></div>
+  <div id="mtGrid" class="mtgrid"></div>
+  <div id="mtChat" class="mtchat"></div>
+  <div class="mtvote"><div class="skiprow">Hopp over: <span id="mtSkipVotes"></span></div>
+   <div class="mtbtns"><button id="btnAccuse">ANKLAG</button><button id="btnVote" class="primary">STEM</button><button id="btnSkip">HOPP OVER</button></div>
+   <div id="mtNote" class="mtnote"></div></div>
+ </div>
+</div>
+<div id="reveal" class="reveal" hidden><img alt=""><div class="rv1"></div><div class="rv2"></div></div>
+
+<div id="end" class="screen end" hidden>
+ <div class="ecard"><div class="etitle"></div><div class="ereason"></div><div class="ereveal"></div>
+  <div class="erewards"></div><div class="exp"><i></i></div><div class="exptxt"></div><div class="enext"></div>
+  <div class="ebtns"><button id="eAgain" class="big">SPILL IGJEN</button><button id="eNext">NESTE BY ▶</button><button id="eMenu">MENY</button></div></div>
+</div>
+<div id="wardrobe" class="modal" hidden><div class="mcard wcard"><button id="wClose" class="mclose">✕</button><div class="mtitle">Garderobe</div><div class="wcoins"></div><canvas width="200" height="200"></canvas><h4>Utstyr</h4><div class="wacc"></div><h4>Titler</h4><div class="wtit"></div></div></div>
+<div id="pause" class="modal" hidden><div class="mcard"><div class="mtitle">Pause</div><p class="msub">Verden står ikke stille i Byjakt – men du kan ta en pust.</p><button id="btnResume" class="big">FORTSETT</button><button id="btnQuit">TIL MENYEN</button></div></div>
+
+<script src="js/data.js"></script><script src="js/audio.js"></script><script src="js/render.js"></script><script src="js/game.js"></script><script src="js/ui.js"></script>
+</body></html>
