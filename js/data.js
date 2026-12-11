@@ -12,6 +12,20 @@ const CHARS = [
  {id:'sofie', name:'Sofie', coat:'#e889b0', hair:'#b8b8c0', skin:'#efd0bc', colorName:'rosa',     pers:'rolig'},
  {id:'oskar', name:'Oskar', coat:'#8a5a34', hair:'#a0a0a0', skin:'#e6c2a4', colorName:'brun',     pers:'gammel'},
 ];
+// utseende: hårstil, øyenfarge, skjegg osv.
+const LOOKS = {
+ vera:{style:'bob', eye:'#35557a', lip:'#b83a4c', brow:0},
+ tobias:{style:'curly', eye:'#4c7a3a', freckles:true, brow:1},
+ mira:{style:'waves', eye:'#3a2418', lip:'#a8483a', brow:0},
+ jonas:{style:'side', eye:'#3a5a8a', beard:'stubble', brow:0},
+ aiko:{style:'ponytail', eye:'#241a1a', lip:'#c0505a', brow:0},
+ leon:{style:'slick', eye:'#4a3a22', stache:true, brow:-1},
+ frida:{style:'bun', eye:'#2a7a8a', freckles:true, brow:0},
+ marcus:{style:'fade', eye:'#1a1210', beard:'full', brow:-1},
+ sofie:{style:'pixie', eye:'#5a8a76', lip:'#c06a78', brow:0},
+ oskar:{style:'bald', eye:'#4a5a6a', beard:'full', stache:true, specs:true, brow:0},
+};
+CHARS.forEach(c=>Object.assign(c,LOOKS[c.id]));
 const VOICE = {
  kald:{pre:['Logisk sett:','Fakta:','Kort fortalt:'], tag:'Kald analytiker'},
  nervos:{pre:['Eh… jeg…','Ikke se på meg, men…','J-jeg tror'], tag:'Nervøs IT-geni'},
@@ -34,16 +48,54 @@ const ROLES = {
  kameleont:{team:'sab', name:'Kameleont', ab:'Forkledning', cd:28, dur:12, desc:'Avansert sabotør: forkler deg som en annen figur i 12 sekunder. Vitner ser feil person!'},
 };
 const RANKS = ['Rekrutt','Nattvakt','Byagent','Spesialagent','Skyggejeger','Muldvarpjeger','Mesterspion','Legende'];
-const ACCESSORIES = [
- {id:'none', name:'Ingen', price:0, lvl:0},
- {id:'fedora', name:'Fedora', price:0, lvl:1},
- {id:'cap', name:'Agentcaps', price:60, lvl:0},
- {id:'shades', name:'Solbriller', price:90, lvl:0},
- {id:'phones', name:'Hodetelefoner', price:70, lvl:0},
- {id:'monocle', name:'Monokkel', price:130, lvl:0},
- {id:'halo', name:'Neon-glorie', price:0, lvl:4},
- {id:'crown', name:'Gullkrone', price:0, lvl:6},
+// ---------- GARDEROBE: utstyr i fire kategorier ----------
+// price>0: kan kjøpes med mynter · lvl: låses opp automatisk på nivået · ms: milepæl · starter: gratis fra start
+const CATS = [
+ {id:'outfit', name:'Antrekk', icon:'🧥'},
+ {id:'hat', name:'Hodeplagg', icon:'🎩'},
+ {id:'acc', name:'Tilbehør', icon:'🕶'},
+ {id:'pet', name:'Følgesvenn', icon:'🐾'},
 ];
+const ITEMS = [
+ {cat:'outfit', id:'classic', name:'Klassisk trenchcoat', starter:true, desc:'Byagentens uniform – i din farge.'},
+ {cat:'outfit', id:'detective', name:'Detektivfrakk', price:110, lvl:3, desc:'Rutet tweed med kappe.'},
+ {cat:'outfit', id:'neon', name:'Neon-jakke', price:150, lvl:4, desc:'Lyser i mørket.'},
+ {cat:'outfit', id:'tux', name:'Smoking', price:180, lvl:5, desc:'Sløyfe, silkelapeller og stil.'},
+ {cat:'outfit', id:'leather', name:'Skinnjakke', price:160, ms:'takedown', desc:'Hard, svart og med nagler.'},
+ {cat:'outfit', id:'gold', name:'Gull-kappe', ms:'badges', desc:'Fuks og kappe til byens mester.'},
+ {cat:'outfit', id:'cyber', name:'Cyber-rustning', price:260, lvl:7, desc:'Plater, lys og strøm.'},
+ {cat:'hat', id:'none', name:'Ingen', starter:true},
+ {cat:'hat', id:'fedora', name:'Fedora', starter:true, desc:'Klassikeren.'},
+ {cat:'hat', id:'cap', name:'Caps', price:60, ms:'win1', desc:'Sporty og lett.'},
+ {cat:'hat', id:'beret', name:'Fransk beret', price:70, lvl:2, desc:'Très chic.'},
+ {cat:'hat', id:'deer', name:'Detektivhatt', price:120, ms:'win3', desc:'Deerstalker med knute på toppen.'},
+ {cat:'hat', id:'top', name:'Topphatt', price:140, desc:'For de finere kveldene.'},
+ {cat:'hat', id:'visor', name:'Neon-visir', price:130, ms:'sabwin', desc:'Glødende hodebånd med skjerm.'},
+ {cat:'hat', id:'crown', name:'Gullkrone', lvl:7, desc:'Kun for legender.'},
+ {cat:'acc', id:'none', name:'Ingen', starter:true},
+ {cat:'acc', id:'shades', name:'Solbriller', starter:true, desc:'Kult selv om natten.'},
+ {cat:'acc', id:'monocle', name:'Monokkel', price:130, ms:'daily', desc:'Med liten kjede.'},
+ {cat:'acc', id:'phones', name:'Hodetelefoner', price:70, ms:'tasks10', desc:'Rosa lys i øreklokkene.'},
+ {cat:'acc', id:'scarf', name:'Rødt skjerf', price:70, lvl:4, desc:'Flagrer når du løper.'},
+ {cat:'acc', id:'cyberg', name:'Cyber-briller', price:170, ms:'win5', desc:'Skannelinje i visiret.'},
+ {cat:'acc', id:'chain', name:'Gullkjede', price:140, desc:'Med diamantanheng.'},
+ {cat:'acc', id:'halo', name:'Halo', lvl:6, desc:'Svever over hodet.'},
+ {cat:'pet', id:'none', name:'Ingen', starter:true},
+ {cat:'pet', id:'cat', name:'Gatekatt', starter:true, desc:'Følger deg gjennom byen.'},
+ {cat:'pet', id:'pigeon', name:'Bydue', price:60, lvl:3, desc:'Nikker i takt med skrittene.'},
+ {cat:'pet', id:'drone', name:'Mini-drone', price:160, lvl:4, desc:'Svever bak deg.'},
+ {cat:'pet', id:'owl', name:'Liten ugle', price:220, lvl:5, desc:'Hopper etter deg med store øyne.'},
+ {cat:'pet', id:'puppy', name:'Cyber-valp', price:200, ms:'tasks30', desc:'Logrer med antennehalen.'},
+];
+const ITEM_KEY = it=>it.cat+':'+it.id;
+const ITEM_BY_KEY = Object.fromEntries(ITEMS.map(i=>[ITEM_KEY(i),i]));
+const MILESTONES = {
+ win1:{txt:'Vinn din første runde'}, win3:{txt:'Vinn 3 runder'}, win5:{txt:'Vinn 5 runder'},
+ tasks10:{txt:'Fullfør 10 oppdrag'}, tasks30:{txt:'Fullfør 30 oppdrag'},
+ daily:{txt:'Fullfør Dagens oppdrag'}, sabwin:{txt:'Vinn som Muldvarp/Kameleont'},
+ takedown:{txt:'Slå ut en agent som sabotør'}, badges:{txt:'Vinn i alle fire byene'},
+};
+const START_COINS = 100;
 const TITLES = [
  {id:'t0', name:'Fersk rekrutt', lvl:1}, {id:'t1', name:'Nattugle', lvl:2}, {id:'t2', name:'Tunnelrotte', lvl:3},
  {id:'t3', name:'Bysnuser', lvl:4}, {id:'t4', name:'Muldvarpens mareritt', lvl:5}, {id:'t5', name:'Byens skygge', lvl:7},

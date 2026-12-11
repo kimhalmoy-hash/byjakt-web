@@ -8,7 +8,7 @@ function resize(){
  DPR=Math.min(2,window.devicePixelRatio||1); VW=window.innerWidth; VH=window.innerHeight;
  cv.width=Math.round(VW*DPR); cv.height=Math.round(VH*DPR); cv.style.width=VW+'px'; cv.style.height=VH+'px';
  fogCv.width=Math.ceil(VW/2); fogCv.height=Math.ceil(VH/2);
- ZOOM=clamp(Math.min(VW,VH)/560,0.62,1.5);
+ ZOOM=clamp(Math.min(VW,VH)/520,0.66,1.5);
 }
 function initEngine(){
  cv=document.getElementById('game'); ctx=cv.getContext('2d'); fogCv=document.createElement('canvas'); fogCtx=fogCv.getContext('2d');
@@ -26,6 +26,7 @@ function handleKey(code){
 }
 
 // ---------- KAMPOPPSETT ----------
+function botCfg(){ return {outfit:pick(['classic','classic','classic','classic','classic','detective','neon','tux','leather']),hat:pick(['none','none','none','none','fedora','cap','beret','deer','top']),acc:pick(['none','none','none','none','none','shades','monocle','phones','scarf','chain']),pet:Math.random()<0.22?pick(['cat','pigeon','owl','puppy','drone']):'none'}; }
 function startMatch(opts){
  const M=buildMap(opts.city); mapImg=prerenderMap(M);
  const others=shuffle(CHARS.map(c=>c.id).filter(id=>id!==opts.charId)).slice(0,7);
@@ -34,11 +35,12 @@ function startMatch(opts){
  const agentRoles = shuffle(['detektiv','ingenior','hacker','livvakt','agent','agent','agent'].filter((r,i,a)=>!(r===opts.role&&a.indexOf(r)===i)));
  const mk=(id,isP,role)=>({id,d:CH[id],isP,role,team:ROLES[role].team,x:0,y:0,face:1,dir:{x:1,y:0},moving:false,phase:0,alive:true,ghost:false,ejected:false,
   room:M.button.room,path:[],dest:null,work:0,workSt:null,wait:rnd(0,1.5),tasks:[],done:0,kcd:pSab?14:25,acd:6,disg:null,disgUntil:0,protUntil:0,
-  hist:[],trail:[],log:[],sus:{},witnessed:[],reportIn:0,reportBody:null,assigned:null,assignWait:0,speed:BOT_SPEED*rnd(0.93,1.07),stepAcc:0,acc:isP?Profile.p.acc:pick(['none','none','none','fedora','cap','shades','monocle'])});
+  hist:[],trail:[],log:[],sus:{},witnessed:[],reportIn:0,reportBody:null,assigned:null,assignWait:0,speed:BOT_SPEED*rnd(0.93,1.07),stepAcc:0,fs:1,mvA:0,petS:null,cfg:isP?Profile.equipCfg():botCfg()});
  const chars=[mk(opts.charId,true,opts.role)];
  others.forEach((id,i)=>{ const role = i<sabRoles.length ? sabRoles[i] : agentRoles.pop()||'agent'; chars.push(mk(id,false,role)); });
  // plasser rundt knappen
  chars.forEach((c,i)=>{ const a=i/chars.length*6.28; c.x=M.button.x+Math.cos(a)*115; c.y=M.button.y+Math.sin(a)*80+20; c.face=Math.cos(a)<0?-1:1; if(!c.isP) c.kcd=rnd(32,42); });
+ chars.forEach(c=>{ c.fs=c.face; });
  const pl=chars[0]; pl.kcd=12; pl.acd=4;
  chars.forEach(c=>{ if(c.team==='agent') c.tasks=shuffle(M.stations.map(s=>s.i)).slice(0,5); });
  const total=chars.filter(c=>c.team==='agent').length*5;
@@ -51,6 +53,7 @@ function startMatch(opts){
 }
 function initWeather(kind){ const a=[]; const n={rain:170,fog:14,motes:60,steam:18}[kind]||0; for(let i=0;i<n;i++) a.push({x:Math.random(),y:Math.random(),s:rnd(0.5,1.5),p:Math.random()*6}); if(kind==='fog') for(let i=0;i<70;i++) a.push({x:Math.random(),y:Math.random(),s:rnd(0.5,1),p:0,drizzle:1}); return a; }
 const look=c=> c.disg && S.t<c.disgUntil ? c.disg : c.id;
+const petOf=c=>(c.alive&&c.cfg&&c.cfg.pet&&c.cfg.pet!=='none'&&!(c.disg&&S.t<c.disgUntil))?c.cfg.pet:null;
 const alive=()=>S.chars.filter(c=>c.alive);
 const isSab=c=>c.team==='sab';
 const roomName=(x,y)=>{ const r=roomAt(S.M,x,y); return r?r.name:'korridoren'; };
@@ -148,7 +151,7 @@ function doKill(k,v){
  if(v.protUntil>S.t){ k.kcd=10; floater(v.x,v.y-60,'Blokkert av livvakten!','#7fd3ff'); SFX.fail(); if(v.protBy&&!v.protBy.isP){ v.protBy.sus[look(k)]=(v.protBy.sus[look(k)]||0)+90; v.protBy.wantButton=true; v.protBy.reportIn=1; } if(v.isP||k.isP) UI.hint('Livvakten blokkerte angrepet!','warn'); return false; }
  const app=look(k);
  v.alive=false; v.ghost=true; v.path=[]; v.workSt=null; v.assigned=null;
- const b={id:v.id,look:v.id,x:v.x,y:v.y,killer:k.id,app,t:S.t,room:roomIdAt(v.x,v.y),reported:false};
+ const b={id:v.id,look:v.id,x:v.x,y:v.y,killer:k.id,app,t:S.t,room:roomIdAt(v.x,v.y),reported:false,cfg:v.cfg};
  S.bodies.push(b); S.lastBodyT=S.t;
  k.x=v.x+ (k.x<v.x?-18:18); k.y=v.y; k.kcd = k.isP ? 22 : rnd(45,56); k.path=[]; k.dest=null;
  if(k.isP) S.stats.kills++;
@@ -407,10 +410,14 @@ function render(dt){
  g.restore();
  // likene og figurene
  S.bodies.forEach(b=>{ if(canSee(b)||dist(P,b)<visionR()) drawDowned(g,b,t); });
- const vis=S.chars.filter(c=>(c.alive&&canSee(c))||(c.ghost&&P.ghost)||c===P).sort((a,b)=>a.y-b.y);
- vis.forEach(c=>{ const lk=CH[look(c)]; const radarOnly=!c.isP&&!P.ghost&&S.fx.radarUntil>t&&dist(P,c)>visionR();
+ S.chars.forEach(c=>{ c.fs+=((c.face||1)-c.fs)*Math.min(1,dt*16); c.mvA+=((c.moving?1:0)-c.mvA)*Math.min(1,dt*10); const pt=petOf(c); if(pt) petUpdate(c,dt,pt); });
+ const vis=S.chars.filter(c=>(c.alive&&canSee(c))||(c.ghost&&P.ghost)||c===P);
+ const items=[]; vis.forEach(c=>{ items.push({y:c.y,c}); const pt=petOf(c); if(pt&&c.petS) items.push({y:c.petS.y,c,pet:pt}); }); items.sort((a,b)=>a.y-b.y);
+ items.forEach(it=>{ const c=it.c; const lk=CH[look(c)]; const radarOnly=!c.isP&&!P.ghost&&S.fx.radarUntil>t&&dist(P,c)>visionR();
+  if(it.pet){ drawPet(g,it.pet,c.petS.x,c.petS.y,{face:c.petS.face,phase:c.petS.phase,moving:c.petS.moving,alpha:radarOnly?0.55:1}); return; }
+  const dg=c.disg&&t<c.disgUntil; const radarOnly2=!c.isP&&!P.ghost&&S.fx.radarUntil>t&&dist(P,c)>visionR();
   if(c.protUntil>t){ g.save(); g.strokeStyle='rgba(120,210,255,0.8)'; g.fillStyle='rgba(120,210,255,0.12)'; g.lineWidth=2.5; g.beginPath(); g.arc(c.x,c.y-26,36,0,7); g.fill(); g.stroke(); g.restore(); }
-  drawFigure(g,c.x,c.y,lk,{face:c.face,phase:c.phase,moving:c.moving,ghost:!c.alive,alpha:radarOnly?0.55:1,acc:c.disg&&t<c.disgUntil?'none':c.acc});
+  drawFigure(g,c.x,c.y,lk,{face:c.fs,phase:c.phase,moving:c.moving,mvAmt:c.mvA,ghost:!c.alive,alpha:radarOnly?0.55:1,outfit:dg?'classic':c.cfg.outfit,hat:dg?'none':c.cfg.hat,acc:dg?'none':c.cfg.acc});
   if(c.workSt&&c.alive&&!c.isP){ g.fillStyle='rgba(255,255,255,0.8)'; g.font='700 13px sans-serif'; g.textAlign='center'; g.fillText('⋯',c.x,c.y-68); }
   g.font='700 13px "Trebuchet MS",sans-serif'; g.textAlign='center'; const partner=isSab(P)&&isSab(c)&&!c.isP;
   g.fillStyle='rgba(0,0,0,0.55)'; const nm=c.isP?'Du':lk.name; const tw=g.measureText(nm).width+12; rr(g,c.x-tw/2,c.y+6,tw,18,8); g.fill();

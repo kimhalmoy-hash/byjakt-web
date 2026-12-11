@@ -135,42 +135,11 @@ function drawProp(g,t,x,y,col,pal,room){
  g.restore();
 }
 
-// ---------- FIGURER ----------
-function drawFigure(g,x,y,look,o){
- const s=o.scale||1; g.save(); g.translate(x,y); g.scale(s*(o.face<0?-1:1),s); g.globalAlpha=o.alpha==null?1:o.alpha;
- const ph=o.phase||0, mv=o.moving?1:0, sw=Math.sin(ph)*5*mv, bob=Math.abs(Math.sin(ph))*2*mv;
- g.fillStyle='rgba(0,0,0,0.38)'; g.beginPath(); g.ellipse(0,1,17,6,0,0,7); g.fill();
- if(o.ghost){ g.globalAlpha*=0.5; }
- g.fillStyle='#1c1a22'; rr(g,-9,-14+sw*0.4,7,14,3); g.fill(); rr(g,2,-14-sw*0.4,7,14,3); g.fill();
- g.translate(0,-bob);
- const cg=g.createLinearGradient(-15,-40,15,-6); cg.addColorStop(0,shade(look.coat,0.35)); cg.addColorStop(0.55,look.coat); cg.addColorStop(1,shade(look.coat,-0.45)); g.fillStyle=cg;
- g.beginPath(); g.moveTo(-11,-38); g.quadraticCurveTo(0,-42,11,-38); g.lineTo(15,-8); g.quadraticCurveTo(0,-3,-15,-8); g.closePath(); g.fill(); g.strokeStyle='rgba(0,0,0,0.55)'; g.lineWidth=1.6; g.stroke();
- g.fillStyle=shade(look.coat,-0.3); g.beginPath(); g.moveTo(-7,-38); g.lineTo(0,-28); g.lineTo(7,-38); g.closePath(); g.fill();
- g.strokeStyle=shade(look.coat,-0.35); g.lineWidth=1.4; g.beginPath(); g.moveTo(0,-28); g.lineTo(0,-6); g.stroke();
- g.fillStyle=shade(look.coat,-0.15); rr(g,-17,-35-sw*0.5,6,18,3); g.fill(); rr(g,11,-35+sw*0.5,6,18,3); g.fill();
- g.fillStyle=look.skin; g.beginPath(); g.arc(-14,-16-sw*0.5,3.2,0,7); g.arc(14,-16+sw*0.5,3.2,0,7); g.fill();
- const hg=g.createRadialGradient(-3,-49,2,0,-46,13); hg.addColorStop(0,shade(look.skin,0.25)); hg.addColorStop(1,shade(look.skin,-0.2)); g.fillStyle=hg; g.beginPath(); g.arc(0,-47,11,0,7); g.fill(); g.strokeStyle='rgba(0,0,0,0.45)'; g.lineWidth=1.2; g.stroke();
- g.fillStyle=look.hair; g.beginPath(); g.arc(0,-49,11.5,Math.PI*1.02,Math.PI*1.98); g.quadraticCurveTo(6,-52,-11,-47); g.fill(); g.beginPath(); g.ellipse(-8,-46,4,7,0.3,0,7); g.fill();
- g.fillStyle='#16121a'; g.beginPath(); g.arc(4,-46,1.7,0,7); g.arc(9,-46,1.7,0,7); g.fill();
- drawAccessory(g,o.acc);
- g.restore();
-}
-function drawAccessory(g,a){
- if(!a||a==='none') return;
- g.save();
- if(a==='fedora'){ g.fillStyle='#22201e'; g.beginPath(); g.ellipse(0,-55,17,4.5,0,0,7); g.fill(); rr(g,-9,-67,18,12,4); g.fill(); g.fillStyle='#8a1a1a'; g.fillRect(-9,-59,18,3); }
- else if(a==='cap'){ g.fillStyle='#1d2a44'; g.beginPath(); g.arc(0,-53,11,Math.PI,0); g.fill(); g.fillRect(4,-55,14,4); }
- else if(a==='shades'){ g.fillStyle='#0a0a0a'; rr(g,1,-49,6,5,2); g.fill(); rr(g,8,-49,5,5,2); g.fill(); g.fillRect(-4,-48,6,1.5); }
- else if(a==='phones'){ g.strokeStyle='#ff3fa4'; g.lineWidth=3; g.beginPath(); g.arc(0,-48,13,Math.PI*1.05,Math.PI*1.95); g.stroke(); g.fillStyle='#ff3fa4'; rr(g,-14,-50,6,10,2); g.fill(); }
- else if(a==='monocle'){ g.strokeStyle='#e8c050'; g.lineWidth=1.6; g.beginPath(); g.arc(9,-46,4.5,0,7); g.stroke(); g.beginPath(); g.moveTo(9,-41.5); g.lineTo(6,-30); g.stroke(); }
- else if(a==='halo'){ glow(g,'#2ef2ff',12); g.strokeStyle='#2ef2ff'; g.lineWidth=2.5; g.beginPath(); g.ellipse(0,-64,11,3.5,0,0,7); g.stroke(); }
- else if(a==='crown'){ g.fillStyle='#f3c84a'; g.beginPath(); g.moveTo(-9,-56); g.lineTo(-9,-66); g.lineTo(-4,-61); g.lineTo(0,-68); g.lineTo(4,-61); g.lineTo(9,-66); g.lineTo(9,-56); g.closePath(); g.fill(); g.fillStyle='#e03a4a'; g.beginPath(); g.arc(0,-60,1.8,0,7); g.fill(); }
- g.restore();
-}
+// ---------- FIGURER: se figure.js, figure2.js og pets.js ----------
 function drawDowned(g,b,t){
  const look=CH[b.look]; g.save(); g.translate(b.x,b.y);
  g.fillStyle='rgba(0,0,0,0.4)'; g.beginPath(); g.ellipse(0,0,30,9,0,0,7); g.fill();
- g.rotate(-Math.PI/2); g.translate(-2,22); drawFigure(g,0,0,look,{face:1,phase:0,moving:false}); g.restore();
+ g.rotate(-Math.PI/2); g.translate(-2,22); drawFigure(g,0,0,look,{face:1,phase:0,moving:false,still:true,t:t*0.3,outfit:b.cfg&&b.cfg.outfit,hat:b.cfg&&b.cfg.hat,acc:b.cfg&&b.cfg.acc}); g.restore();
  for(let i=0;i<3;i++){ const a=t*3+i*2.09; g.fillStyle='#ffe066'; g.font='700 14px sans-serif'; g.textAlign='center'; g.fillText('★',b.x-14+Math.cos(a)*16,b.y-18+Math.sin(a)*6); }
  const p=0.5+0.5*Math.sin(t*6); g.strokeStyle='rgba(255,70,70,'+(0.4+p*0.5)+')'; g.lineWidth=3; g.beginPath(); g.arc(b.x,b.y,34+p*8,0,7); g.stroke();
 }

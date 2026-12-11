@@ -14,6 +14,7 @@
   <div class="logo">BYJAKT<span>MULDVARPEN</span></div>
   <div class="tagline">Én av dere lyver. Finn muldvarpen før byen faller.</div>
   <button id="playNow" class="big pulse">SPILL NÅ ▶</button>
+  <button id="btnWardrobe2" class="tpbtn">TILPASS FIGUR</button>
   <div class="quickinfo" id="quickinfo"></div>
  </div>
  <div class="panel">
@@ -35,14 +36,13 @@
 </div>
 
 <div id="hud" hidden>
+ <div class="taskbar"><i id="taskFill"></i><span class="tlbl">BYOPPDRAG <b id="taskPct"></b></span></div>
  <div class="topbar">
-  <div class="rolecard"><img id="hudPortrait" alt=""><div><b id="hudRole"></b><span id="hudObj"></span></div></div>
-  <div class="taskbar"><div class="tlbl">BYOPPDRAG <span id="taskPct"></span></div><div class="bar"><i id="taskFill"></i></div></div>
+  <div class="topleft"><div class="rolecard"><img id="hudPortrait" alt=""><div><b id="hudRole"></b><span id="hudObj"></span></div></div>
+   <div id="tasklist" class="tasklist"><div id="tlHead" class="tlhead"><span id="tlTitle">Oppdrag</span><b id="tlCount"></b><i class="chev">▾</i></div><div id="tlBody"></div></div></div>
   <div class="topright"><canvas id="minimap"></canvas><div class="tbtns"><button id="btnMute" class="ibtn"></button><button id="btnMenu" class="ibtn"></button></div></div>
  </div>
- <div id="sabBanner" class="sabbanner" hidden></div>
- <div id="hint" class="hint"></div>
- <div id="tasklist" class="tasklist"></div>
+ <div class="toastcol"><div id="sabBanner" class="sabbanner" hidden></div><div id="hint" class="hint"></div></div>
  <div id="ghostTag" class="ghosttag" hidden>SPØKELSE · fullfør oppdragene dine</div>
  <div id="joyzone"><div id="joyBase"><div id="joyKnob"></div></div></div>
  <div class="actions">
@@ -74,10 +74,15 @@
 <div id="end" class="screen end" hidden>
  <div class="ecard"><div class="etitle"></div><div class="ereason"></div><div class="ereveal"></div>
   <div class="erewards"></div><div class="exp"><i></i></div><div class="exptxt"></div><div class="enext"></div>
-  <div class="ebtns"><button id="eAgain" class="big">SPILL IGJEN</button><button id="eNext">NESTE BY ▶</button><button id="eMenu">MENY</button></div></div>
+  <div class="ebtns"><button id="eAgain" class="big">SPILL IGJEN</button><button id="eWardrobe">GARDEROBE</button><button id="eNext">NESTE BY ▶</button><button id="eMenu">MENY</button></div></div>
 </div>
-<div id="wardrobe" class="modal" hidden><div class="mcard wcard"><button id="wClose" class="mclose">✕</button><div class="mtitle">Garderobe</div><div class="wcoins"></div><canvas width="200" height="200"></canvas><h4>Utstyr</h4><div class="wacc"></div><h4>Titler</h4><div class="wtit"></div></div></div>
+<div id="wardrobe" class="modal" hidden><div class="mcard wcard"><button id="wClose" class="mclose">✕</button><div class="mtitle wtitleh">Garderobe<small>Tilpass figuren din</small></div>
+ <div class="wmain">
+  <div class="wleft"><canvas id="wPrev" width="400" height="340"></canvas><div class="wchar"><button id="wPrevCh">‹</button><b id="wChName"></b><button id="wNextCh">›</button></div><div class="wcoins"></div></div>
+  <div class="wright"><div class="wtabs"></div><div class="wgrid"></div><div id="wMsg" class="wmsg"></div></div>
+ </div>
+ <button id="wDone" class="big">FERDIG</button></div></div>
 <div id="pause" class="modal" hidden><div class="mcard"><div class="mtitle">Pause</div><p class="msub">Verden står ikke stille i Byjakt – men du kan ta en pust.</p><button id="btnResume" class="big">FORTSETT</button><button id="btnQuit">TIL MENYEN</button></div></div>
 
-<script src="js/data.js"></script><script src="js/audio.js"></script><script src="js/render.js"></script><script src="js/game.js"></script><script src="js/ui.js"></script>
+<script src="js/data.js"></script><script src="js/audio.js"></script><script src="js/render.js"></script><script src="js/figure.js"></script><script src="js/figure2.js"></script><script src="js/pets.js"></script><script src="js/game.js"></script><script src="js/ui.js"></script>
 </body></html>
